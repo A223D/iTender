@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
+import { openLiveChannel } from "@/lib/live-channel";
 import { COMP_LABELS } from "@/lib/campaign-constants";
 import {
   canMarkDelivered,
@@ -262,12 +264,15 @@ export function ChatView({
   backHref: string;
   initialMessages: ChatMessage[];
 }) {
+  const router = useRouter();
   const supabase = createClient();
   const [match, setMatch] = useState<ChatMatchInfo>(initialMatch);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  /** The match no longer exists: the other person deleted their account. */
+  const [ended, setEnded] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -284,12 +289,13 @@ export function ChatView({
   }, []);
 
   useEffect(() => {
-    markAsRead();
+    // Refresh after marking read so unread badges in the surrounding layout clear.
+    markAsRead().then(() => router.refresh());
     scrollToBottom("instant");
-  }, [markAsRead, scrollToBottom]);
+  }, [markAsRead, scrollToBottom, router]);
 
   useEffect(() => {
-    const channel = supabase
+    const closeMessages = openLiveChannel(supabase, () => supabase
       .channel(`chat:${match.id}`)
       .on(
         "postgres_changes",
@@ -309,12 +315,11 @@ export function ChatView({
           markAsRead();
           scrollToBottom();
         },
-      )
-      .subscribe();
+      ));
 
     // Separate channel on purpose: if `matches` isn't enabled for Realtime,
     // Supabase rejects the whole channel, and messages must never depend on it.
-    const progressChannel = supabase
+    const closeProgress = openLiveChannel(supabase, () => supabase
       .channel(`collab:${match.id}`)
       .on(
         "postgres_changes",
@@ -328,12 +333,11 @@ export function ChatView({
             business_rating: row.business_rating ?? prev.business_rating,
           }));
         },
-      )
-      .subscribe();
+      ));
 
     return () => {
-      supabase.removeChannel(channel);
-      supabase.removeChannel(progressChannel);
+      closeMessages();
+      closeProgress();
     };
   }, [match.id, supabase, markAsRead, scrollToBottom]);
 
@@ -362,7 +366,9 @@ export function ChatView({
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
       setInput(text);
-      setSendError("Failed to send. Try again.");
+      const { data: stillThere, error: lookupError } = await supabase.from("matches").select("id").eq("id", match.id).maybeSingle();
+      if (!lookupError && !stillThere) setEnded(true);
+      else setSendError("Failed to send. Try again.");
     }
     setSending(false);
   }
@@ -426,37 +432,46 @@ export function ChatView({
 
       <div className="border-t border-line bg-canvas-subtle px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-4">
         {sendError ? <p role="alert" className="mb-2 text-center text-xs text-danger">{sendError}</p> : null}
-        <div className="flex items-end gap-2">
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Message…"
-            aria-label="Message"
-            className="field max-h-[120px] flex-1 resize-none py-2.5 text-base sm:text-sm"
-          />
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={!input.trim() || sending}
-            aria-label="Send"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg text-on-fg transition hover:opacity-80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {sending ? (
-              <Spinner className="h-4 w-4" />
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M14 2L2 8l5 2 2 5 5-13z" />
-              </svg>
-            )}
-          </button>
-        </div>
-        <div className="mt-2 hidden items-center gap-3 font-mono text-[10px] text-fg-subtle lg:flex">
-          <span><kbd className="kbd">Enter</kbd> send</span>
-          <span><kbd className="kbd">Shift+Enter</kbd> newline</span>
-        </div>
+        {ended ? (
+          <p role="status" className="py-2 text-center text-sm leading-relaxed text-fg-muted">
+            {partner.name} is no longer on Scout, so this chat has ended.{" "}
+            <a href={backHref} className="font-semibold text-fg underline underline-offset-2">Back to chats</a>
+          </p>
+        ) : (
+          <>
+            <div className="flex items-end gap-2">
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Message…"
+                aria-label="Message"
+                className="field max-h-[120px] flex-1 resize-none py-2.5 text-base sm:text-sm"
+              />
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={!input.trim() || sending}
+                aria-label="Send"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fg text-on-fg transition hover:opacity-80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {sending ? (
+                  <Spinner className="h-4 w-4" />
+                ) : (
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M14 2L2 8l5 2 2 5 5-13z" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <div className="mt-2 hidden items-center gap-3 font-mono text-[10px] text-fg-subtle lg:flex">
+              <span><kbd className="kbd">Enter</kbd> send</span>
+              <span><kbd className="kbd">Shift+Enter</kbd> newline</span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

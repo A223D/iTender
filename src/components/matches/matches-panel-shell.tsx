@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
+import { openLiveChannel } from "@/lib/live-channel";
 import { MatchesList, type MatchGroup } from "./matches-list";
 import { UnreadBadge } from "@/components/ui/unread-badge";
 
@@ -177,7 +178,7 @@ export function MatchesPanelShell({
 
   // Realtime message subscription — only calls setState in a callback, which is allowed
   useEffect(() => {
-    const channel = supabase
+    return openLiveChannel(supabase, () => supabase
       .channel("sidebar-messages")
       .on(
         "postgres_changes",
@@ -209,12 +210,7 @@ export function MatchesPanelShell({
             return sortGroups(updated);
           });
         },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      ));
   }, [supabase, userId]);
 
   // Derive the currently-open match ID from the URL (no effect needed)

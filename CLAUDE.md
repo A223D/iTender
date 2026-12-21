@@ -69,6 +69,8 @@ Supabase Realtime subscriptions are used for:
 - In-app notifications ([src/components/notifications/](src/components/notifications/))
 - Live chat in [src/components/matches/chat-view.tsx](src/components/matches/chat-view.tsx)
 
+Always open channels with `openLiveChannel()` ([src/lib/live-channel.ts](src/lib/live-channel.ts)), never `.subscribe()` directly: a channel that joins before the session is attached is anonymous and silently receives nothing. `NotificationListener` is mounted in every signed-in layout for both roles.
+
 ### API Routes
 
 Located in [src/app/api/](src/app/api/):
@@ -76,7 +78,9 @@ Located in [src/app/api/](src/app/api/):
 - `users/delete` — cascading account deletion via service-role client
 - `webhooks/supabase` — receives DB webhook events (e.g., triggers emails on new applications)
 
-Email sending uses Resend; templates live in [src/lib/email.ts](src/lib/email.ts).
+Email sending uses Resend; templates live in [src/lib/email.ts](src/lib/email.ts). `RESEND_FROM_EMAIL` must be on a domain verified in Resend: a `resend.dev` sender only delivers to the Resend account owner. Refused emails throw (webhooks return 500).
+
+A trigger on `auth.users` creates the `users` row at sign-up with role `pending` and the email username as `name`. Use `realName()` ([src/lib/person-name.ts](src/lib/person-name.ts)) before showing or prefilling it.
 
 ### SEO
 

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { CreatorProfileForm } from "@/components/creator/profile-form";
 import { toInitialProfile } from "@/lib/creator-profile";
+import { realName } from "@/lib/person-name";
 import { requireRole } from "@/lib/session";
 
 export default async function CreatorOnboardingPage() {
@@ -19,7 +20,7 @@ export default async function CreatorOnboardingPage() {
 
   return (
     <main className="min-h-screen">
-      <CreatorProfileForm mode="onboarding" userId={user.id} initial={toInitialProfile(userRow, null, fallbackName)} />
+      <CreatorProfileForm mode="onboarding" userId={user.id} initial={toInitialProfile(userRow && { ...userRow, name: realName(userRow.name, user.email) }, null, fallbackName)} />
     </main>
   );
 }

@@ -103,3 +103,13 @@ export function collabBanner(viewer: Role, match: MatchProgress): string | null 
   }
   return null;
 }
+
+/**
+ * When a business accepts a creator, a database trigger posts the creator's
+ * pitch as the first chat message in the same transaction, so both rows carry
+ * the same timestamp. It isn't news to anyone, so it triggers no notification.
+ */
+export function isPitchMessage(messageCreatedAt?: string | null, matchCreatedAt?: string | null): boolean {
+  if (!messageCreatedAt || !matchCreatedAt) return false;
+  return new Date(messageCreatedAt).getTime() === new Date(matchCreatedAt).getTime();
+}

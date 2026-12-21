@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { sendApplicationEmail } from "@/lib/email";
 import { createServiceClient } from "@/utils/supabase/service";
 import { APP_URL } from "@/lib/app-config";
+import { realName } from "@/lib/person-name";
 
 export async function POST(request: Request) {
   const secret = request.headers.get("x-webhook-secret");
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
 
   const [campaignResult, creatorResult] = await Promise.all([
     supabase.from("campaigns").select("title, business_id").eq("id", campaign_id).single(),
-    supabase.from("users").select("name").eq("id", creator_id).single(),
+    supabase.from("users").select("name, email").eq("id", creator_id).single(),
   ]);
 
   if (!campaignResult.data) {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   const { title: campaignTitle, business_id } = campaignResult.data;
-  const creatorName = creatorResult.data?.name ?? "A creator";
+  const creatorName = realName(creatorResult.data?.name, creatorResult.data?.email, "A creator");
 
   const { data: businessUser } = await supabase
     .from("users")

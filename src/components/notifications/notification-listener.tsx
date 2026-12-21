@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { createClient } from "@/utils/supabase/client";
+import { chatPathFor, isPitchMessage } from "@/lib/collab";
+import { openLiveChannel } from "@/lib/live-channel";
+import type { Role } from "@/lib/roles";
 
 const MAX_TOASTS = 4;
 
@@ -15,6 +18,10 @@ function useNotificationAudio() {
 
   useEffect(() => {
     try { ctxRef.current = new AudioContext(); } catch { /* unavailable */ }
+    return () => {
+      ctxRef.current?.close().catch(() => {});
+      ctxRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
@@ -62,6 +69,14 @@ function useNotificationAudio() {
   return play;
 }
 
+type NotificationType = "application" | "message" | "match";
+
+const TOAST_COPY: Record<NotificationType, { icon: string; title: string; cta: string }> = {
+  application: { icon: "💌", title: "New application", cta: "View applicants →" },
+  message: { icon: "💬", title: "New message", cta: "Open chat →" },
+  match: { icon: "🎉", title: "You've been matched", cta: "Open chat →" },
+};
+
 // ── Toast UI ───────────────────────────────────────────────────────────────────
 
 function NotificationToast({
@@ -73,16 +88,16 @@ function NotificationToast({
 }: {
   id: string | number;
   message: string;
-  type: "application" | "message";
+  type: NotificationType;
   href?: string;
   onNavigate?: () => void;
 }) {
-  const isApplication = type === "application";
+  const copy = TOAST_COPY[type];
 
   return (
-    <div className="surface-raised relative flex w-[340px] overflow-hidden rounded-2xl">
+    <div className="surface-raised relative flex w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl">
       {/* Left accent bar */}
-      <div className={`absolute left-0 top-0 h-full w-[3px] ${isApplication ? "bg-fg" : "bg-brand-fg"}`} />
+      <div className={`absolute left-0 top-0 h-full w-[3px] ${type === "message" ? "bg-brand-fg" : "bg-fg"}`} />
 
       {/* Body */}
       <div className="flex min-w-0 flex-1 items-start gap-3 py-4 pl-5 pr-4">
@@ -90,13 +105,13 @@ function NotificationToast({
         <div
           className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base bg-tile"
         >
-          {isApplication ? "💌" : "💬"}
+          {copy.icon}
         </div>
 
         {/* Text */}
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-snug text-fg">
-            {isApplication ? "New application" : "New message"}
+            {copy.title}
           </p>
           <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-muted">{message}</p>
           {href ? (
@@ -106,9 +121,9 @@ function NotificationToast({
                 onNavigate?.();
                 toast.dismiss(id);
               }}
-              className="mt-2 text-xs font-semibold text-fg-muted transition-opacity hover:opacity-70"
+              className="-mb-2 mt-1 min-h-9 text-xs font-semibold text-fg-muted transition-opacity hover:opacity-70"
             >
-              {isApplication ? "View applicants →" : "Open chat →"}
+              {copy.cta}
             </button>
           ) : null}
         </div>
@@ -131,20 +146,16 @@ function NotificationToast({
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
-export function NotificationListener({
-  userId,
-  campaignIds,
-}: {
-  userId: string;
-  campaignIds: string[];
-}) {
+/**
+ * Live sound + toast for new messages (both roles), new applications
+ * (business) and new matches (creator). Mounted once in every signed-in
+ * layout, so it runs on every page, including inside a chat.
+ */
+export function NotificationListener({ userId, role }: { userId: string; role: Role }) {
   const supabase = createClient();
   const play = useNotificationAudio();
   const router = useRouter();
   const pathname = usePathname();
-
-  const campaignIdsRef = useRef(campaignIds);
-  useEffect(() => { campaignIdsRef.current = campaignIds; }, [campaignIds]);
 
   const pathnameRef = useRef(pathname);
   useEffect(() => { pathnameRef.current = pathname; }, [pathname]);
@@ -158,7 +169,7 @@ export function NotificationListener({
     href,
   }: {
     message: string;
-    type: "application" | "message";
+    type: NotificationType;
     href?: string;
   }) {
     play();
@@ -184,102 +195,109 @@ export function NotificationListener({
       ),
       {
         id,
-        duration: Infinity,
+        // On phones the bottom belongs to the tab bar / message box, so show at the top and clear away.
+        ...(window.innerWidth < 1024
+          ? { position: "top-center" as const, duration: 10_000 }
+          : { duration: Infinity }),
         onDismiss: () => {
+          toastIdsRef.current = toastIdsRef.current.filter((i) => i !== id);
+        },
+        onAutoClose: () => {
           toastIdsRef.current = toastIdsRef.current.filter((i) => i !== id);
         },
       },
     );
   }
 
-  // ── Swipes — new creator applications ─────────────────────────────────────
+  // ── New applications (business) ──────────────────────────────────────────
   useEffect(() => {
-    const channel = supabase
-      .channel(`business-swipes:${userId}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "swipes" },
-        async (payload) => {
-          const row = payload.new as {
-            direction?: string;
-            creator_id?: string;
-            campaign_id?: string;
-          };
+    if (role !== "business") return;
+    return openLiveChannel(supabase, () => supabase
+      .channel(`notify-swipes:${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "swipes" }, async (payload) => {
+        const row = payload.new as { direction?: string; creator_id?: string; campaign_id?: string };
+        if (row.direction !== "right" || !row.campaign_id || !row.creator_id) return;
 
-          if (row.direction !== "right") return;
-          if (!row.campaign_id || !campaignIdsRef.current.includes(row.campaign_id)) return;
+        const [{ data: creator }, { data: campaign }] = await Promise.all([
+          supabase.from("users").select("name").eq("id", row.creator_id).single(),
+          supabase.from("campaigns").select("title, business_id").eq("id", row.campaign_id).single(),
+        ]);
+        if (campaign?.business_id !== userId) return;
 
-          let message = "A creator applied to your campaign";
-
-          const [{ data: creator }, { data: campaign }] = await Promise.all([
-            row.creator_id
-              ? supabase.from("users").select("name").eq("id", row.creator_id).single()
-              : Promise.resolve({ data: null }),
-            row.campaign_id
-              ? supabase.from("campaigns").select("title").eq("id", row.campaign_id).single()
-              : Promise.resolve({ data: null }),
-          ]);
-
-          if (creator?.name) message = `${creator.name} applied to your campaign`;
-          if (campaign?.title) message += ` "${campaign.title}"`;
-
-          showToast({
-            message,
-            type: "application",
-            href: row.campaign_id ? `/campaigns/${row.campaign_id}` : undefined,
-          });
-        },
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+        showToast({
+          message: `${creator?.name ?? "A creator"} applied to your campaign${campaign.title ? ` "${campaign.title}"` : ""}`,
+          type: "application",
+          href: `/campaigns/${row.campaign_id}`,
+        });
+        router.refresh();
+      }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, role]);
 
-  // ── Messages — new creator messages ───────────────────────────────────────
+  // ── New matches (creator) ────────────────────────────────────────────────
+  // Own channel: needs `matches` enabled for Realtime, and an invalid listener
+  // would take every other listener on the same channel down with it.
   useEffect(() => {
-    const channel = supabase
-      .channel(`business-messages:${userId}`)
+    if (role !== "creator") return;
+    return openLiveChannel(supabase, () => supabase
+      .channel(`notify-matches:${userId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages" },
+        { event: "INSERT", schema: "public", table: "matches", filter: `creator_id=eq.${userId}` },
         async (payload) => {
-          const row = payload.new as {
-            sender_id?: string;
-            match_id?: string;
-          };
-
-          if (row.sender_id === userId) return;
-          if (!row.match_id) return;
-
-          const { data: match } = await supabase
-            .from("matches")
-            .select("business_id, creator:users!matches_creator_id_fkey(name)")
-            .eq("id", row.match_id)
+          const row = payload.new as { id: string; business_id: string };
+          const { data: brand } = await supabase
+            .from("business_profiles")
+            .select("brand_name")
+            .eq("user_id", row.business_id)
             .single();
-
-          if (!match || (match as { business_id?: string }).business_id !== userId) return;
-
-          const creatorName =
-            (match as { creator?: { name?: string } }).creator?.name ?? "A creator";
-
-          if (pathnameRef.current.startsWith("/matches")) {
-            play();
-          } else {
-            showToast({
-              message: `${creatorName} sent you a message`,
-              type: "message",
-              href: `/matches/${row.match_id}`,
-            });
-          }
+          showToast({
+            message: `${brand?.brand_name ?? "A business"} accepted your pitch`,
+            type: "match",
+            href: chatPathFor("creator", row.id),
+          });
+          router.refresh();
         },
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+      ));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, role]);
+
+  // ── New messages (both roles) ────────────────────────────────────────────
+  useEffect(() => {
+    return openLiveChannel(supabase, () => supabase
+      .channel(`notify-messages:${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
+        const row = payload.new as { sender_id?: string; match_id?: string; created_at?: string };
+        if (!row.match_id || !row.sender_id || row.sender_id === userId) return;
+
+        const { data: match } = await supabase
+          .from("matches")
+          .select("business_id, creator_id, created_at")
+          .eq("id", row.match_id)
+          .single();
+        if (!match || (role === "business" ? match.business_id : match.creator_id) !== userId) return;
+        if (isPitchMessage(row.created_at, match.created_at)) return;
+
+        const href = chatPathFor(role, row.match_id);
+        // Already reading this chat: the message is on screen, so just ping.
+        if (pathnameRef.current === href) {
+          play();
+          return;
+        }
+
+        const { data: sender } =
+          role === "business"
+            ? await supabase.from("users").select("name").eq("id", row.sender_id).single()
+            : await supabase.from("business_profiles").select("name:brand_name").eq("user_id", row.sender_id).single();
+        showToast({
+          message: `${sender?.name ?? (role === "business" ? "A creator" : "A business")} sent you a message`,
+          type: "message",
+          href,
+        });
+        router.refresh(); // unread badges and chat lists
+      }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, role]);
 
   return null;
 }
-

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { CreatorCampaignCard } from "@/components/creator/campaign-card";
 import { availableCategories, filterByCategory, isForYou, type FeedCampaign } from "@/lib/feed";
+import { openLiveChannel } from "@/lib/live-channel";
 import { createClient } from "@/utils/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -17,13 +18,9 @@ export function FeedView({ campaigns, preferredCategories }: { campaigns: FeedCa
   // New campaigns appear without a manual refresh (one channel, refetch on insert).
   useEffect(() => {
     const supabase = createClient();
-    const channel = supabase
+    return openLiveChannel(supabase, () => supabase
       .channel("creator-feed")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "campaigns" }, () => router.refresh())
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "campaigns" }, () => router.refresh()));
   }, [router]);
 
   return (

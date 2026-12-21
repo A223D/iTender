@@ -267,7 +267,7 @@ export function CreatorProfileForm({
         </div>
         <div>
           <FieldLabel htmlFor="cp-name">Full name</FieldLabel>
-          <input id="cp-name" value={fullName} onChange={(e) => { setFullName(e.target.value); setError(null); }} autoComplete="name" className="field w-full" />
+          <input id="cp-name" value={fullName} onChange={(e) => { setFullName(e.target.value); setError(null); }} autoComplete="name" placeholder="First and last name" className="field w-full" />
         </div>
         <div>
           <FieldLabel htmlFor="cp-city">City</FieldLabel>

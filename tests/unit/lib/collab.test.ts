@@ -6,6 +6,7 @@ import {
   chatPathFor,
   collabBanner,
   deliveredUpdate,
+  isPitchMessage,
   isValidRating,
   myRating,
   ratingColumn,
@@ -101,5 +102,16 @@ describe("completion after rating (re-read from the database)", () => {
     expect(needsCompletion(m({ status: "delivered", creator_rating: 5, business_rating: 4 }))).toBe(true);
     expect(needsCompletion(m({ status: "completed", creator_rating: 5, business_rating: 4 }))).toBe(false);
     expect(needsCompletion(m({ status: "delivered", business_rating: 4 }))).toBe(false);
+  });
+});
+
+describe("isPitchMessage", () => {
+  const at = "2026-12-21T05:41:40.483818+00:00";
+  it("recognises the pitch posted in the same instant as the match", () => {
+    expect(isPitchMessage(at, at)).toBe(true);
+    expect(isPitchMessage("2026-12-21T05:41:55+00:00", at)).toBe(false);
+  });
+  it("treats missing timestamps as a normal message", () => {
+    expect(isPitchMessage(undefined, undefined)).toBe(false);
   });
 });

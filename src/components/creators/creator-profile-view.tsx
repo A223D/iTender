@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { CreatorProfile } from "@/app/creators/[id]/page";
+import { Badge } from "@/components/ui/badge";
 import { formatFollowers } from "@/lib/formatters";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -62,6 +63,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
   const initial = profile.name?.[0]?.toUpperCase() ?? "?";
   const bio = cp?.bio?.trim() ?? "";
   const categories = cp?.brand_categories ?? [];
+  const isUnavailable = cp?.availability === false;
 
   const platforms = [
     cp?.instagram_handle ? { platform: "instagram" as const, handle: cp.instagram_handle, followers: cp.instagram_followers ?? 0 } : null,
@@ -187,6 +189,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
             {profile.city ? (
               <p className="mt-1 text-sm text-fg-muted">{profile.city}</p>
             ) : null}
+            {isUnavailable ? <Badge tone="warning" className="mt-3">Not available right now</Badge> : null}
           </div>
 
           {/* Platform stat cards */}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { formatFollowers } from "@/lib/formatters";
+import { Badge } from "@/components/ui/badge";
 import { ConfettiBurst } from "@/components/ui/confetti-burst";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -23,6 +24,7 @@ export type NormalizedCreator = {
   tiktok_followers: number;
   youtube_handle: string | null;
   youtube_followers: number;
+  available: boolean;
 };
 
 export function CreatorCard({
@@ -71,6 +73,7 @@ export function CreatorCard({
           {/* Name / handle / profile link */}
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-fg">{creator.name}</p>
+            {!creator.available ? <Badge tone="warning" size="sm" className="my-1">Not available right now</Badge> : null}
             {handle ? <p className="text-xs text-fg-muted">{handle}</p> : null}
             <Link
               href={`/creators/${creator.id}`}

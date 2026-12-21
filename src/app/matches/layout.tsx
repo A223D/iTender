@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { MatchesPanelShell } from "@/components/matches/matches-panel-shell";
+import { NotificationListener } from "@/components/notifications/notification-listener";
 import type { MatchGroup, MatchItem } from "@/components/matches/matches-list";
 import { type RawMatchRow, extractProfilePhoto } from "@/types/models";
 import { NO_INDEX_METADATA } from "@/lib/seo";
@@ -93,8 +94,11 @@ export default async function MatchesLayout({ children }: { children: React.Reac
   });
 
   return (
-    <MatchesPanelShell groups={groups} userId={user.id}>
-      {children}
-    </MatchesPanelShell>
+    <>
+      <NotificationListener userId={user.id} role="business" />
+      <MatchesPanelShell groups={groups} userId={user.id}>
+        {children}
+      </MatchesPanelShell>
+    </>
   );
 }

@@ -100,6 +100,7 @@ export function CampaignDetailView({ campaign, interestedCreators, userId, exist
       tiktok_followers: cp?.tiktok_followers ?? 0,
       youtube_handle: cp?.youtube_handle ?? null,
       youtube_followers: cp?.youtube_followers ?? 0,
+      available: cp?.availability ?? true,
     };
   });
 

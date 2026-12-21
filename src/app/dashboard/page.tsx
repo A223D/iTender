@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CampaignCard } from "@/components/dashboard/campaign-card";
-import { NotificationListener } from "@/components/notifications/notification-listener";
 import { BusinessSidebar } from "@/components/layout/business-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -27,8 +26,9 @@ export default async function DashboardPage({
 
   const [
     { data: profile },
-    { data: campaigns, error: campaignsError },
+    { data: campaignRows, error: campaignsError },
     { data: unreadData },
+    { data: applications },
   ] = await Promise.all([
     supabase.from("business_profiles").select("brand_name, logo_url, website_url").eq("user_id", user.id).single(),
     supabase
@@ -37,7 +37,18 @@ export default async function DashboardPage({
       .eq("business_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.rpc("get_unread_counts", { p_user_id: user.id }),
+    supabase
+      .from("swipes")
+      .select("campaign_id, campaigns!inner(business_id)")
+      .eq("direction", "right")
+      .eq("campaigns.business_id", user.id),
   ]);
+
+  // Count real applications: the stored `interested_count` never goes down
+  // (e.g. when a creator deletes their account).
+  const interestedBy = new Map<string, number>();
+  for (const a of applications ?? []) interestedBy.set(a.campaign_id, (interestedBy.get(a.campaign_id) ?? 0) + 1);
+  const campaigns = (campaignRows ?? []).map((c) => ({ ...c, interested_count: interestedBy.get(c.id) ?? 0 }));
 
   const totalUnread = ((unreadData ?? []) as { unread_count: number }[])
     .reduce((sum, r) => sum + Number(r.unread_count), 0);
@@ -47,9 +58,9 @@ export default async function DashboardPage({
     console.error("[dashboard] campaigns query error:", campaignsError.code, campaignsError.message);
   }
 
-  const active = (campaigns ?? []).filter((c) => c.status === "live");
-  const past = (campaigns ?? []).filter((c) => c.status !== "live");
-  const totalInterested = (campaigns ?? []).reduce((sum, c) => sum + (c.interested_count ?? 0), 0);
+  const active = campaigns.filter((c) => c.status === "live");
+  const past = campaigns.filter((c) => c.status !== "live");
+  const totalInterested = campaigns.reduce((sum, c) => sum + (c.interested_count ?? 0), 0);
   const showActive = statusFilter === "all" || statusFilter === "active";
   const showPast = statusFilter === "all" || statusFilter === "past";
 
@@ -212,10 +223,6 @@ export default async function DashboardPage({
         </main>
       </div>
 
-      <NotificationListener
-        userId={user.id}
-        campaignIds={active.map((c) => c.id)}
-      />
     </div>
   );
 }

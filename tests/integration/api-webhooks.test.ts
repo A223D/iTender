@@ -219,6 +219,19 @@ describe.skipIf(!INTEGRATION)("Integration: webhook handlers", () => {
       expect(call.chatUrl).toMatch(/\/creator\/chats\/m1$/);
     });
 
+    it("does not email the business about the pitch that is auto-posted on accept", async () => {
+      const at = "2026-12-21T05:41:40.483818+00:00";
+      mockedServiceClient.mockReturnValue({
+        from: vi.fn()
+          .mockReturnValueOnce(qChain({ data: { business_id: "biz-1", creator_id: "creator-1", created_at: at } }))
+          .mockReturnValue(qChain({ data: { email: "owner@acme.com", name: "Jane" } })),
+      } as unknown as ReturnType<typeof createServiceClient>);
+
+      const res = await newMessage(makeMessageReq({ match_id: "m1", sender_id: "creator-1", content: "My pitch", created_at: at }));
+      expect(res.status).toBe(200);
+      expect(mockedSendMessageEmail).not.toHaveBeenCalled();
+    });
+
     it("ignores senders who are not part of the match", async () => {
       mockedServiceClient.mockReturnValue({
         from: vi.fn().mockReturnValueOnce(qChain({ data: { business_id: "biz-1", creator_id: "creator-1" } })),
@@ -294,6 +307,20 @@ describe.skipIf(!INTEGRATION)("Integration: webhook handlers", () => {
       expect(res.status).toBe(200);
       expect(mockedSendMessageEmail).not.toHaveBeenCalled();
     });
+  });
+
+  it("new-application never shows the email username as the creator's name", async () => {
+    mockedServiceClient.mockReturnValue({
+      from: vi.fn()
+        .mockReturnValueOnce(qChain({ data: { title: "Spring", business_id: "biz-1" } }))
+        .mockReturnValueOnce(qChain({ data: { name: "maya.ok", email: "maya.ok@example.com" } }))
+        .mockReturnValueOnce(qChain({ data: { email: "owner@acme.com" } })),
+    } as unknown as ReturnType<typeof createServiceClient>);
+    await newApplication(makeRequest("http://localhost/api/webhooks/supabase/new-application", {
+      body: { record: { direction: "right", campaign_id: "c1", creator_id: "cr1" } },
+      headers: withSecret(),
+    }));
+    expect(mockedSendApplicationEmail.mock.calls[0][0].creatorName).toBe("A creator");
   });
 
   // ── new-match ──────────────────────────────────────────────────────────────

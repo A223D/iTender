@@ -1,6 +1,7 @@
 import { CreatorPageHeader } from "@/components/creator/creator-shell";
 import { CreatorProfileForm } from "@/components/creator/profile-form";
 import { toInitialProfile } from "@/lib/creator-profile";
+import { realName } from "@/lib/person-name";
 import { requireRole } from "@/lib/session";
 
 export default async function EditCreatorProfilePage() {
@@ -14,7 +15,7 @@ export default async function EditCreatorProfilePage() {
   return (
     <>
       <CreatorPageHeader title="Edit profile" backHref="/creator/profile" />
-      <CreatorProfileForm mode="edit" userId={user.id} initial={toInitialProfile(userRow, profile as Record<string, unknown> | null)} />
+      <CreatorProfileForm mode="edit" userId={user.id} initial={toInitialProfile(userRow && { ...userRow, name: realName(userRow.name, user.email) }, profile as Record<string, unknown> | null)} />
     </>
   );
 }

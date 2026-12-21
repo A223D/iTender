@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DeleteAccountForm } from "@/components/settings/delete-account-form";
-import { NotificationListener } from "@/components/notifications/notification-listener";
 import { BusinessSidebar } from "@/components/layout/business-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { createClient } from "@/utils/supabase/server";
@@ -118,7 +117,6 @@ export default async function SettingsPage() {
         </main>
       </div>
 
-      <NotificationListener userId={user.id} campaignIds={[]} />
     </div>
   );
 }

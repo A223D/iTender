@@ -1,16 +1,13 @@
 ﻿"use client";
 
-import { useRouter } from "next/navigation";
-
 import { createClient } from "@/utils/supabase/client";
+import { leaveApp } from "@/lib/leave-app";
 
 export function SignOutButton({ className }: { className?: string }) {
-  const router = useRouter();
   const supabase = createClient();
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
-    router.push("/");
+    await leaveApp(supabase);
   }
 
   return (

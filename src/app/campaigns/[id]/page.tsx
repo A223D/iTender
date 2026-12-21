@@ -44,6 +44,7 @@ export type InterestedCreator = {
       tiktok_followers: number | null;
       youtube_handle: string | null;
       youtube_followers: number | null;
+      availability: boolean | null;
     } | null;
   } | null;
 };
@@ -94,7 +95,7 @@ export default async function CampaignDetailPage({
              profile_photo_url, bio, brand_categories,
              instagram_handle, instagram_followers,
              tiktok_handle, tiktok_followers,
-             youtube_handle, youtube_followers
+             youtube_handle, youtube_followers, availability
            )
          )`,
       )
@@ -120,7 +121,7 @@ export default async function CampaignDetailPage({
   return (
     <main className="relative min-h-screen">
       <CampaignDetailView
-        campaign={campaign as CampaignDetail}
+        campaign={{ ...(campaign as CampaignDetail), interested_count: interestedCreators.length }}
         interestedCreators={interestedCreators}
         userId={user.id}
         existingMatches={existingMatches}

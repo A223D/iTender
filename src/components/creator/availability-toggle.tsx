@@ -29,7 +29,7 @@ export function AvailabilityToggle({ userId, initial }: { userId: string; initia
       <div>
         <p className="text-sm font-semibold text-fg">Available for collabs</p>
         <p className={cn("text-xs", error ? "text-danger" : "text-fg-subtle")}>
-          {error ? "Couldn't save. Try again." : on ? "Businesses can see you're open to work." : "You're hidden as unavailable."}
+          {error ? "Couldn't save. Try again." : on ? "Businesses can see you're open to work." : "Businesses see you as not available right now."}
         </p>
       </div>
       <button
@@ -41,7 +41,7 @@ export function AvailabilityToggle({ userId, initial }: { userId: string; initia
         disabled={saving}
         className={cn("relative h-8 w-14 shrink-0 rounded-full transition-colors", on ? "bg-success" : "bg-line-strong")}
       >
-        <span className={cn("absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-transform", on ? "translate-x-7" : "translate-x-1")} />
+        <span className={cn("absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow transition-transform", on ? "translate-x-6" : "translate-x-0")} />
       </button>
     </div>
   );

@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { sendMessageEmail } from "@/lib/email";
 import { createServiceClient } from "@/utils/supabase/service";
 import { APP_URL, MESSAGE_PREVIEW_MAX } from "@/lib/app-config";
-import { chatPathFor } from "@/lib/collab";
+import { chatPathFor, isPitchMessage } from "@/lib/collab";
+import { realName } from "@/lib/person-name";
 
 /**
  * Supabase DB webhook on `messages` INSERT. Emails the other participant:
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  const { match_id, sender_id, content } = payload.record;
+  const { match_id, sender_id, content, created_at } = payload.record;
 
   if (!match_id || !sender_id) {
     return NextResponse.json({ ok: true });
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
 
   const { data: match } = await supabase
     .from("matches")
-    .select("business_id, creator_id")
+    .select("business_id, creator_id, created_at")
     .eq("id", match_id)
     .single();
 
@@ -46,11 +47,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  // Accepting a creator auto-posts their pitch; the business has just read it.
+  if (isPitchMessage(created_at, match.created_at)) {
+    return NextResponse.json({ ok: true });
+  }
+
   const recipientId = fromCreator ? match.business_id : match.creator_id;
 
   const [recipientResult, senderResult, brandResult] = await Promise.all([
     supabase.from("users").select("email").eq("id", recipientId).single(),
-    supabase.from("users").select("name").eq("id", sender_id).single(),
+    supabase.from("users").select("name, email").eq("id", sender_id).single(),
     fromBusiness
       ? supabase.from("business_profiles").select("brand_name").eq("user_id", sender_id).single()
       : Promise.resolve({ data: null }),
@@ -63,8 +69,7 @@ export async function POST(request: Request) {
 
   const senderName =
     (brandResult.data as { brand_name?: string } | null)?.brand_name ??
-    senderResult.data?.name ??
-    (fromCreator ? "A creator" : "A business");
+    realName(senderResult.data?.name, senderResult.data?.email, fromCreator ? "A creator" : "A business");
   const preview = typeof content === "string"
     ? content.slice(0, MESSAGE_PREVIEW_MAX) + (content.length > MESSAGE_PREVIEW_MAX ? "…" : "")
     : "";
@@ -73,6 +78,7 @@ export async function POST(request: Request) {
     to: recipientResult.data.email,
     senderName,
     messagePreview: preview,
+    recipientRole: fromCreator ? "business" : "creator",
     chatUrl: `${APP_URL}${chatPathFor(fromCreator ? "business" : "creator", match_id)}`,
   });
 

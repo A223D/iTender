@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
+import { leaveApp } from "@/lib/leave-app";
 import { buttonVariants } from "@/components/ui/button";
 
 type State = "idle" | "modal-open" | "deleting" | "error";
@@ -36,7 +36,6 @@ export function DeleteAccountForm({
   role?: "creator" | "business";
 }) {
   const brandName = confirmText;
-  const router = useRouter();
   const [state, setState] = useState<State>("idle");
   const [confirmInput, setConfirmInput] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -74,11 +73,7 @@ export function DeleteAccountForm({
         return;
       }
 
-      // Auth identity is deleted server-side — signOut cleans up local cookies.
-      // The call may fail (identity already gone), which is expected — ignore the error.
-      const supabase = createClient();
-      await supabase.auth.signOut().catch(() => {});
-      router.push("/");
+      await leaveApp(createClient(), { accountDeleted: true });
     } catch {
       setErrorMsg("Network error. Please check your connection and try again.");
       setState("error");

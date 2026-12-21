@@ -7,6 +7,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM_NAME = process.env.RESEND_FROM_NAME ?? "Scout for Business";
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL!;
 const FROM = `${FROM_NAME} <${FROM_EMAIL}>`;
+/** Creators shouldn't get mail from "Scout for Business". */
+const CREATOR_FROM_NAME = "Scout";
+const CREATOR_FROM = `${CREATOR_FROM_NAME} <${FROM_EMAIL}>`;
 const APP_ORIGIN = APP_URL.replace(/\/$/, "");
 
 type EmailAction = {
@@ -151,25 +154,34 @@ async function sendScoutEmail({
   to,
   subject,
   content,
+  from = FROM,
 }: {
   to: string;
   subject: string;
   content: EmailContent;
+  from?: string;
 }) {
-  await resend.emails.send({
-    from: FROM,
+  // Resend reports failures in `error` instead of throwing. Throw, so a refused
+  // email shows up in the logs and as a failed webhook rather than vanishing.
+  const { error } = await resend.emails.send({
+    from,
     to,
     subject,
     html: renderEmail(content),
     text: textFallback(content),
   });
+  if (error) {
+    console.error(`[email] Resend refused "${subject}":`, error.name, error.message);
+    throw new Error(`Email not sent: ${error.message}`);
+  }
 }
 
 export async function sendWelcomeEmail(to: string, brandName?: string, role: "creator" | "business" = "business") {
   if (role === "creator") {
     await sendScoutEmail({
       to,
-      subject: `Welcome to ${FROM_NAME}`,
+      from: CREATOR_FROM,
+      subject: `Welcome to ${CREATOR_FROM_NAME}`,
       content: {
         preheader: "Your Scout creator account is ready.",
         eyebrow: "Welcome",
@@ -250,12 +262,14 @@ export async function sendMessageEmail({
   senderName,
   messagePreview,
   chatUrl,
+  recipientRole = "business",
 }: {
   to: string;
   /** Creator name or brand name of whoever sent the message. */
   senderName: string;
   messagePreview: string;
   chatUrl: string;
+  recipientRole?: "creator" | "business";
 }) {
   const safeCreatorName = senderName.trim() || "Your collaborator";
   const cleanPreview = messagePreview.trim();
@@ -265,6 +279,7 @@ export async function sendMessageEmail({
 
   await sendScoutEmail({
     to,
+    from: recipientRole === "creator" ? CREATOR_FROM : FROM,
     subject: `${safeCreatorName} sent you a message`,
     content: {
       preheader: preview ? `${safeCreatorName}: ${preview}` : `${safeCreatorName} sent you a message.`,
@@ -300,6 +315,7 @@ export async function sendMatchEmail({
 
   await sendScoutEmail({
     to,
+    from: CREATOR_FROM,
     subject: `${safeBusinessName} wants to collab with you`,
     content: {
       preheader: `${safeBusinessName} accepted your pitch for ${safeCampaignTitle}.`,

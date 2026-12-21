@@ -20,6 +20,7 @@ export type CreatorProfile = {
     youtube_handle: string | null;
     youtube_followers: number | null;
     gallery_images: { url: string }[] | null;
+    availability: boolean | null;
   } | null;
 };
 
@@ -46,7 +47,7 @@ export default async function CreatorProfilePage({
          instagram_handle, instagram_followers,
          tiktok_handle, tiktok_followers,
          youtube_handle, youtube_followers,
-         gallery_images
+         gallery_images, availability
        )`,
     )
     .eq("id", id)
