@@ -95,7 +95,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setLightboxIndex(lightboxIndex - 1); }}
-              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-tile text-white transition hover:bg-white/20"
               aria-label="Previous"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 12L6 8l4-4" /></svg>
@@ -105,7 +105,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setLightboxIndex(lightboxIndex + 1); }}
-              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-tile text-white transition hover:bg-white/20"
               aria-label="Next"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 12l4-4-4-4" /></svg>
@@ -114,7 +114,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
-            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20"
+            className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-tile text-white transition hover:bg-white/20"
             aria-label="Close"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l12 12M14 2L2 14" /></svg>
@@ -124,7 +124,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <div
-        className="glass relative overflow-hidden rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-white/10"
+        className="surface relative overflow-hidden rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-line"
         style={{ minHeight: "220px" }}
       >
 
@@ -136,9 +136,9 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
               src={photo}
               alt=""
               aria-hidden="true"
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-[0.22] blur-xl"
+              className="absolute inset-0 h-full w-full object-cover opacity-[0.14]"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07070E]/95 via-[#07070E]/55 to-[#07070E]/25" />
+            <div className="absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/55 to-canvas/25" />
           </>
         ) : null}
 
@@ -147,7 +147,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
           <button
             type="button"
             onClick={() => window.close()}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-white/45 transition hover:text-white"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-subtle transition hover:text-white"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10 12L6 8l4-4" />
@@ -164,10 +164,10 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
               <img
                 src={photo}
                 alt={profile.name}
-                className="h-24 w-24 rounded-full object-cover shadow-2xl ring-4 ring-white/20"
+                className="h-24 w-24 rounded-full object-cover shadow-2xl ring-4 ring-line-strong"
               />
             ) : (
-              <div className="glass flex h-24 w-24 items-center justify-center rounded-full text-3xl font-bold text-[var(--color-text)] shadow-2xl ring-4 ring-white/20">
+              <div className="surface flex h-24 w-24 items-center justify-center rounded-full text-3xl font-bold text-fg shadow-2xl ring-4 ring-line-strong">
                 {initial}
               </div>
             )}
@@ -183,9 +183,9 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
 
           {/* Name + city (padded to clear avatar overlap) */}
           <div className="pb-6 pt-16 text-center">
-            <h1 className="text-2xl font-bold text-[var(--color-text)]">{profile.name}</h1>
+            <h1 className="text-2xl font-bold text-fg">{profile.name}</h1>
             {profile.city ? (
-              <p className="mt-1 text-sm text-[var(--color-text-muted)]">{profile.city}</p>
+              <p className="mt-1 text-sm text-fg-muted">{profile.city}</p>
             ) : null}
           </div>
 
@@ -204,15 +204,15 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
                     href={socialUrl(p.platform, p.handle)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="glass group flex flex-col rounded-2xl p-4 transition hover:opacity-80"
+                    className="surface group flex flex-col rounded-2xl p-4 transition hover:opacity-80"
                   >
-                    <div className="mb-2 flex items-center gap-1.5 text-[var(--color-text-muted)]">
+                    <div className="mb-2 flex items-center gap-1.5 text-fg-muted">
                       {config.icon}
                       <p className="text-[10px] font-bold uppercase tracking-wide">{config.label}</p>
                     </div>
-                    <p className="text-lg font-bold text-[var(--color-text)]">{formatFollowers(p.followers)}</p>
-                    <p className="mt-0.5 truncate text-xs text-[var(--color-text-hint)]">@{normalizeHandle(p.handle)}</p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--color-text-muted)] opacity-60 transition group-hover:opacity-100">
+                    <p className="text-lg font-bold text-fg">{formatFollowers(p.followers)}</p>
+                    <p className="mt-0.5 truncate text-xs text-fg-subtle">@{normalizeHandle(p.handle)}</p>
+                    <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-fg-muted opacity-60 transition group-hover:opacity-100">
                       View profile
                       <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M2 8L8 2M8 2H3M8 2v5" />
@@ -226,19 +226,19 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
 
           {/* Bio */}
           {bio ? (
-            <div className="glass mb-4 rounded-2xl px-5 py-4">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-hint)]">About</p>
-              <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">{bio}</p>
+            <div className="surface mb-4 rounded-2xl px-5 py-4">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-fg-subtle">About</p>
+              <p className="text-sm leading-relaxed text-fg-muted">{bio}</p>
             </div>
           ) : null}
 
           {/* Categories */}
           {categories.length > 0 ? (
-            <div className="glass mb-4 rounded-2xl px-5 py-4">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-hint)]">Categories</p>
+            <div className="surface mb-4 rounded-2xl px-5 py-4">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-wide text-fg-subtle">Categories</p>
               <div className="flex flex-wrap gap-2">
                 {categories.map((cat) => (
-                  <span key={cat} className="glass rounded-full px-3 py-1 text-sm text-[var(--color-text-muted)]">
+                  <span key={cat} className="surface rounded-full px-3 py-1 text-sm text-fg-muted">
                     {cat}
                   </span>
                 ))}
@@ -249,7 +249,7 @@ export function CreatorProfileView({ profile }: { profile: CreatorProfile }) {
           {/* Gallery */}
           {galleryUrls.length > 0 ? (
             <div>
-              <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-hint)]">Gallery</p>
+              <p className="mb-3 px-1 text-[10px] font-bold uppercase tracking-wide text-fg-subtle">Gallery</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {galleryUrls.map((url, i) => (
                   <button

@@ -6,7 +6,6 @@ import { DeleteAccountForm } from "@/components/settings/delete-account-form";
 import { NotificationListener } from "@/components/notifications/notification-listener";
 import { BusinessSidebar } from "@/components/layout/business-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
-import { BgStack } from "@/components/ui/bg-stack";
 import { createClient } from "@/utils/supabase/server";
 import { logoInitial } from "@/lib/formatters";
 
@@ -35,7 +34,6 @@ export default async function SettingsPage() {
 
   return (
     <div className="relative flex h-screen">
-      <BgStack />
 
       {/* ── Sidebar (desktop only) ───────────────────────────────────────── */}
       <BusinessSidebar activePath="/settings" totalUnread={totalUnread} profile={profile} />
@@ -54,38 +52,38 @@ export default async function SettingsPage() {
 
         {/* Scrollable main */}
         <main className="flex-1 overflow-y-auto">
-          <div className="sticky top-0 z-10 flex items-center border-b border-white/[0.08] glass px-6 py-4 rounded-none border-t-0 border-l-0 border-r-0">
-            <h1 className="font-display text-xl font-semibold text-[var(--color-text)]">Settings</h1>
+          <div className="sticky top-0 z-10 flex items-center border-b border-line surface px-6 py-4 rounded-none border-t-0 border-l-0 border-r-0">
+            <h1 className="font-display text-xl font-semibold text-fg">Settings</h1>
           </div>
 
           <div className="mx-auto max-w-2xl px-6 pb-20 pt-8">
 
             {/* Profile summary */}
             <section className="mb-10">
-              <h2 className="mb-4 font-display text-base font-semibold text-[var(--color-text)]">Brand profile</h2>
-              <div className="glass overflow-hidden rounded-2xl">
-                <div className="flex items-center gap-4 border-b border-white/[0.08] px-5 py-5">
+              <h2 className="mb-4 font-display text-base font-semibold text-fg">Brand profile</h2>
+              <div className="surface overflow-hidden rounded-2xl">
+                <div className="flex items-center gap-4 border-b border-line px-5 py-5">
                   {profile.logo_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={profile.logo_url} alt="Logo" className="h-14 w-14 rounded-2xl object-cover" />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl glass text-base font-bold text-[var(--color-text)]">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl surface text-base font-bold text-fg">
                       {brandInitial}
                     </div>
                   )}
                   <div>
-                    <p className="font-semibold text-[var(--color-text)]">{profile.brand_name}</p>
-                    {profile.industry ? <p className="text-sm text-[var(--color-text-muted)]">{profile.industry}</p> : null}
+                    <p className="font-semibold text-fg">{profile.brand_name}</p>
+                    {profile.industry ? <p className="text-sm text-fg-muted">{profile.industry}</p> : null}
                   </div>
                   <Link
                     href="/onboarding/business"
-                    className="ml-auto rounded-xl border border-white/[0.12] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] transition hover:border-white/[0.24] hover:text-[var(--color-text)]"
+                    className="ml-auto rounded-xl border border-line px-3 py-1.5 text-xs font-semibold text-fg-muted transition hover:border-line-strong hover:text-fg"
                   >
                     Edit profile
                   </Link>
                 </div>
 
-                <div className="divide-y divide-white/[0.06]">
+                <div className="divide-y divide-line">
                   {[
                     { label: "Email", value: user.email },
                     { label: "City", value: userRow?.city ?? null },
@@ -94,8 +92,8 @@ export default async function SettingsPage() {
                   ].map(({ label, value }) =>
                     value ? (
                       <div key={label} className="flex items-center justify-between px-5 py-3.5">
-                        <span className="text-xs font-semibold text-[var(--color-text-muted)]">{label}</span>
-                        <span className="text-sm text-[var(--color-text-muted)]">{value}</span>
+                        <span className="text-xs font-semibold text-fg-muted">{label}</span>
+                        <span className="text-sm text-fg-muted">{value}</span>
                       </div>
                     ) : null,
                   )}
@@ -105,10 +103,10 @@ export default async function SettingsPage() {
 
             {/* Danger Zone */}
             <section>
-              <h2 className="mb-4 font-display text-base font-semibold text-[var(--color-text)]">Danger zone</h2>
-              <div className="glass rounded-2xl px-6 py-6">
-                <p className="font-semibold text-[var(--color-text-muted)]">Delete account</p>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--color-text-muted)]">
+              <h2 className="mb-4 font-display text-base font-semibold text-fg">Danger zone</h2>
+              <div className="surface rounded-2xl px-6 py-6">
+                <p className="font-semibold text-fg-muted">Delete account</p>
+                <p className="mt-1 text-sm leading-relaxed text-fg-muted">
                   Permanently delete your brand profile, all campaigns, creator matches, messages,
                   and uploaded files. Your login access will be removed. This cannot be undone.
                 </p>

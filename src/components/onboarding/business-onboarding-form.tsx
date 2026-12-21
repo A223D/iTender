@@ -1,15 +1,18 @@
 ﻿"use client";
 
 import type { CSSProperties } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Graphics, Sprite } from "pixi.js";
 
 import { createClient } from "@/utils/supabase/client";
 import { FILE_SIZE_LIMITS } from "@/lib/app-config";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BrandGlow } from "@/components/ui/brand-glow";
+import { Button } from "@/components/ui/button";
+import { ConfettiBurst } from "@/components/ui/confetti-burst";
+import { ScoutLogo as ScoutWordmark } from "@/components/ui/scout-logo";
 
 const INDUSTRIES = [
   "UGC",
@@ -29,15 +32,6 @@ const STEPS = [
   { id: "brand", label: "Your brand", sub: "Logo, name, location" },
   { id: "story", label: "Brand story", sub: "What you stand for" },
 ];
-
-const THEME_STYLE = {
-  "--scout-ink": "#07070E",
-  "--scout-ink-soft": "#161628",
-  "--scout-cream": "#FFFFFF",
-  "--scout-paper": "#F2F2FF",
-  "--scout-lime": "#FF4566",
-  "--scout-lime-deep": "#E63059",
-} as CSSProperties;
 
 type InitialProfile = {
   brandName: string;
@@ -61,26 +55,6 @@ type FormData = {
   city: string;
   websiteUrl: string;
   brandValues: string;
-};
-
-type PixiBlob = {
-  sprite: Sprite;
-  baseX: number;
-  baseY: number;
-  ax: number;
-  ay: number;
-  sx: number;
-  sy: number;
-  phase: number;
-  baseAlpha: number;
-  pulse: number;
-};
-
-type PixiStar = {
-  g: Graphics;
-  phase: number;
-  sp: number;
-  max: number;
 };
 
 function stripWebsiteProtocol(value: string) {
@@ -240,21 +214,21 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
   }
 
   return (
-    <div style={THEME_STYLE} className="min-h-screen text-[var(--color-text)]">
+    <div className="min-h-screen text-fg">
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <BrandPanel current={completed ? STEPS.length : step} isEditing={isEditing} />
 
-        <section className="glass relative flex min-h-[680px] flex-1 flex-col rounded-none border-t-0 border-b-0 border-l-0 border-r-0">
+        <section className="surface relative flex min-h-[680px] flex-1 flex-col rounded-none border-t-0 border-b-0 border-l-0 border-r-0">
           <ConfettiBurst trigger={confettiKey} />
 
-          <div className="flex h-14 items-center justify-between border-b border-white/[0.08] px-5 sm:px-9">
-            <div className="font-mono text-[11px] font-semibold uppercase text-[var(--color-text-hint)]">
+          <div className="flex h-14 items-center justify-between border-b border-line px-5 sm:px-9">
+            <div className="font-mono text-[11px] font-semibold uppercase text-fg-subtle">
               {completed ? (
-                <span className="text-[var(--color-text)]">Complete</span>
+                <span className="text-fg">Complete</span>
               ) : (
                 <>
-                  Step <span className="text-[var(--color-text)]">{String(step + 1).padStart(2, "0")}</span>
-                  <span className="text-black/35"> / {String(STEPS.length).padStart(2, "0")}</span>
+                  Step <span className="text-fg">{String(step + 1).padStart(2, "0")}</span>
+                  <span className="text-fg-subtle"> / {String(STEPS.length).padStart(2, "0")}</span>
                 </>
               )}
             </div>
@@ -262,14 +236,14 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
               <button
                 type="button"
                 onClick={() => router.push("/dashboard")}
-                className="text-xs font-semibold text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] sm:text-sm"
+                className="text-xs font-semibold text-fg-muted transition hover:text-fg sm:text-sm"
               >
                 Save & exit
               </button>
-              <div className="hidden h-4 w-px bg-black/10 sm:block" />
+              <div className="hidden h-4 w-px bg-line sm:block" />
               <a
                 href="mailto:support@scout.app?subject=Business%20onboarding%20help"
-                className="hidden text-sm font-semibold text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] sm:inline"
+                className="hidden text-sm font-semibold text-fg-muted transition hover:text-fg sm:inline"
               >
                 Need help?
               </a>
@@ -289,20 +263,20 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
                 style={{ "--dir": direction } as CSSProperties}
                 className="scout-onboarding-step-in mx-auto max-w-[680px] px-5 py-10 sm:px-10 md:mx-0 lg:px-14 lg:py-12"
               >
-                <h1 className="m-0 font-display text-4xl font-bold leading-tight text-[var(--color-text)] sm:text-[38px]">
+                <h1 className="m-0 font-display text-4xl font-bold leading-tight text-fg sm:text-[38px]">
                   {step === 0 ? (
                     <>
                       Tell us about{" "}
-                      <em className="text-[var(--color-accent-fg)]">your brand</em>.
+                      <em className="text-brand-fg">your brand</em>.
                     </>
                   ) : (
                     <>
                       What is your brand{" "}
-                      <em className="text-[var(--color-accent-fg)]">about</em>?
+                      <em className="text-brand-fg">about</em>?
                     </>
                   )}
                 </h1>
-                <p className="mt-3 max-w-[480px] text-[15px] leading-7 text-[var(--color-text-muted)]">
+                <p className="mt-3 max-w-[480px] text-[15px] leading-7 text-fg-muted">
                   {step === 0
                     ? "These basics help us match you with creators in your space."
                     : "Give creators a sense of your values, voice, and the content you love."}
@@ -323,7 +297,7 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
                 </div>
 
                 {error ? (
-                  <p className="mt-5 rounded-xl border border-error/25 bg-error/10 px-4 py-3 text-sm font-medium text-error">
+                  <p className="mt-5 rounded-xl border border-danger/25 bg-danger/10 px-4 py-3 text-sm font-medium text-danger">
                     {error}
                   </p>
                 ) : null}
@@ -332,27 +306,29 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
           </div>
 
           {!completed ? (
-            <div className="flex items-center gap-3 border-t border-white/[0.08] px-5 py-5 sm:px-10 lg:px-14">
+            <div className="flex items-center gap-3 border-t border-line px-5 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-10 lg:px-14">
               {step > 0 ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  shape="rounded"
+                  size="lg"
                   onClick={() => {
                     setError(null);
                     setDirection(-1);
                     setStep(0);
                   }}
-                  className="rounded-xl glass px-5 py-3 text-sm font-semibold text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] active:scale-[0.98]"
                 >
                   Back
-                </button>
+                </Button>
               ) : null}
               <div className="flex-1" />
-              <div className="hidden font-mono text-[11px] text-[var(--color-text-hint)] sm:block">{email}</div>
-              <button
-                type="button"
+              <div className="hidden font-mono text-[11px] text-fg-subtle sm:block">{email}</div>
+              <Button
+                shape="rounded"
+                size="lg"
                 onClick={step === 0 ? handleNextStep : handleSubmit}
                 disabled={saving}
-                className="min-h-12 min-w-[180px] rounded-xl bg-[var(--color-text)] px-6 py-3 text-sm font-bold text-[var(--color-on-text)] transition hover:opacity-80 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+                className="min-w-[180px]"
               >
                 {saving ? (
                   <span className="flex items-center gap-2">
@@ -367,7 +343,7 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
                   : isEditing
                     ? "Save changes ->"
                     : "Create your profile ->"}
-              </button>
+              </Button>
             </div>
           ) : null}
         </section>
@@ -392,12 +368,12 @@ function BrandBasicsStep({
   return (
     <div className="space-y-6">
       <div>
-        <div className="mb-2 text-[11px] font-bold uppercase text-[var(--color-text)]">Brand logo</div>
+        <div className="mb-2 text-[11px] font-bold uppercase text-fg">Brand logo</div>
         <div className="flex items-center gap-4">
           <button
             type="button"
             onClick={() => logoInputRef.current?.click()}
-            className="glass relative flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/[0.20] transition hover:border-white/[0.40]"
+            className="surface relative flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-line-strong transition-colors hover:border-fg-subtle"
             aria-label={logoPreview ? "Change brand logo" : "Upload brand logo"}
           >
             {logoPreview ? (
@@ -408,14 +384,10 @@ function BrandBasicsStep({
             )}
           </button>
           <div>
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              className="glass rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:opacity-80"
-            >
+            <Button variant="secondary" shape="rounded" onClick={() => logoInputRef.current?.click()}>
               {logoPreview ? "Change logo" : "Upload logo"}
-            </button>
-            <p className="mt-2 text-xs text-[var(--color-text-hint)]">Optional - JPG, PNG, WEBP</p>
+            </Button>
+            <p className="mt-2 text-xs text-fg-subtle">Optional - JPG, PNG, WEBP</p>
           </div>
         </div>
         <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={onLogoChange} />
@@ -479,10 +451,10 @@ function BrandStoryStep({ form, set }: { form: FormData; set: (key: keyof FormDa
     <div className="space-y-5">
       <div>
         <div className="mb-2 flex items-baseline justify-between gap-4">
-          <label className="text-[11px] font-bold uppercase text-[var(--color-text)]">
-            Brand bio <span className="text-[var(--color-accent-fg)]">*</span>
+          <label className="text-[11px] font-bold uppercase text-fg">
+            Brand bio <span className="text-brand-fg">*</span>
           </label>
-          <span className={`font-mono text-xs font-medium ${count > 1000 ? "text-[var(--color-accent-fg)]" : "text-[var(--color-text-hint)]"}`}>
+          <span className={`font-mono text-xs font-medium ${count > 1000 ? "text-danger" : "text-fg-subtle"}`}>
             {count} / 1000
           </span>
         </div>
@@ -495,12 +467,12 @@ function BrandStoryStep({ form, set }: { form: FormData; set: (key: keyof FormDa
         />
       </div>
 
-      <div className="overflow-hidden rounded-[14px] bg-[var(--scout-ink)] p-4 text-white">
+      <div className="overflow-hidden rounded-[14px] border border-line bg-canvas-subtle p-4 text-fg">
         <div className="mb-2 flex items-center gap-2">
           <SparkIcon />
-          <div className="text-[11px] font-bold uppercase text-[var(--scout-lime)]">Need inspiration?</div>
+          <div className="text-[11px] font-bold uppercase text-brand-fg">Need inspiration?</div>
         </div>
-        <p className="text-sm leading-6 text-white/75">
+        <p className="text-sm leading-6 text-fg-muted">
           Mention your founding story, who you make things for, the look and feel you want, and any creators or
           brands you admire.
         </p>
@@ -511,27 +483,27 @@ function BrandStoryStep({ form, set }: { form: FormData; set: (key: keyof FormDa
 
 function BrandPanel({ current, isEditing }: { current: number; isEditing: boolean }) {
   return (
-    <aside className="relative flex min-h-[430px] overflow-hidden bg-[#07070E] px-6 py-8 text-white sm:px-10 md:min-h-screen md:w-[360px] md:shrink-0 md:flex-col md:px-8 md:py-10 lg:w-[460px] lg:px-11" style={{ background: "linear-gradient(145deg, #07070E 0%, #0F0F1A 60%, #161628 100%)" }}>
-      <ParticleShowlight />
+    <aside className="relative flex min-h-[430px] overflow-hidden border-line bg-canvas-subtle px-6 py-8 text-fg sm:px-10 md:min-h-screen md:w-[360px] md:shrink-0 md:flex-col md:border-r md:px-8 md:py-10 lg:w-[460px] lg:px-11">
+      <BrandGlow />
 
       <div className="relative z-10 flex w-full flex-col">
         <div>
           <ScoutLogo />
-          <div className="ml-[38px] mt-1 font-mono text-[11px] font-medium uppercase text-white/35">For Business</div>
+          <div className="ml-[38px] mt-1 font-mono text-[11px] font-medium uppercase text-fg-subtle">For Business</div>
         </div>
 
         <div className="mt-9 lg:mt-16">
-          <div className="mb-3 font-mono text-[11px] font-semibold uppercase text-[var(--scout-lime)]">
+          <div className="mb-3 font-mono text-[11px] font-semibold uppercase text-brand-fg">
             -&gt; {isEditing ? "Brand profile" : "New brand setup"}
           </div>
-          <h2 className="m-0 font-display text-[42px] font-bold leading-none text-white">
+          <h2 className="m-0 font-display text-[42px] font-bold leading-none text-fg">
             Make creators
             <br />
-            <em className="text-[var(--color-accent-fg)]">fall</em> for
+            <em className="text-brand-fg">fall</em> for
             <br />
             your brand.
           </h2>
-          <p className="mt-5 max-w-[330px] text-sm leading-6 text-white/65">
+          <p className="mt-5 max-w-[330px] text-sm leading-6 text-fg-muted">
             Two minutes to set up. Then Scout lines up creators in your city who actually fit your vibe.
           </p>
         </div>
@@ -547,21 +519,21 @@ function BrandPanel({ current, isEditing }: { current: number; isEditing: boolea
                   <span
                     className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition ${
                       done
-                        ? "bg-[var(--scout-lime)] text-[var(--color-text)]"
+                        ? "bg-brand text-on-brand"
                         : active
-                          ? "bg-[var(--color-text)] text-[var(--color-on-text)]"
-                          : "border border-white/15 text-white/35"
+                          ? "bg-fg text-on-fg"
+                          : "border border-line-strong text-fg-subtle"
                     }`}
                   >
                     {done ? <CheckIcon /> : index + 1}
                   </span>
                   {index < STEPS.length - 1 ? (
-                    <span className={`mt-1 hidden h-6 w-px lg:block ${done ? "bg-[var(--scout-lime)]" : "bg-white/10"}`} />
+                    <span className={`mt-1 hidden h-6 w-px lg:block ${done ? "bg-brand" : "bg-line"}`} />
                   ) : null}
                 </div>
                 <div className="pt-1">
-                  <div className={`text-sm font-semibold ${active || done ? "text-white" : "text-white/35"}`}>{item.label}</div>
-                  <div className="mt-0.5 text-xs text-white/35">{item.sub}</div>
+                  <div className={`text-sm font-semibold ${active || done ? "text-fg" : "text-fg-subtle"}`}>{item.label}</div>
+                  <div className="mt-0.5 text-xs text-fg-subtle">{item.sub}</div>
                 </div>
               </li>
             );
@@ -576,19 +548,19 @@ function BrandPanel({ current, isEditing }: { current: number; isEditing: boolea
             ["140+", "cities"],
             ["48hr", "avg match"],
           ].map(([value, label]) => (
-            <div key={label} className="inline-flex items-baseline gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-2">
-              <span className="font-mono text-[13px] font-semibold text-white">{value}</span>
-              <span className="text-[11px] text-white/65">{label}</span>
+            <div key={label} className="inline-flex items-baseline gap-2 rounded-full border border-line bg-surface px-3 py-2">
+              <span className="font-mono text-[13px] font-semibold text-fg">{value}</span>
+              <span className="text-[11px] text-fg-muted">{label}</span>
             </div>
           ))}
         </div>
 
-        <div className="mt-5 hidden rounded-[14px] border border-white/10 bg-white/[0.04] p-4 backdrop-blur sm:block">
+        <div className="mt-5 hidden rounded-[14px] border border-line bg-surface p-4 sm:block">
           <div className="mb-3 flex items-center gap-3">
-            <div className="h-8 w-8 rounded-full border-2 border-white bg-[linear-gradient(135deg,#FF4566,#7B5FFF)]" />
+            <div className="h-8 w-8 rounded-full border-2 border-fg bg-gradient-to-br from-brand-fg to-brand" />
             <div>
-              <div className="text-xs font-semibold text-white">Maya Okafor</div>
-              <div className="text-[11px] text-white/35">Founder, Bloom Cafe - Toronto</div>
+              <div className="text-xs font-semibold text-fg">Maya Okafor</div>
+              <div className="text-[11px] text-fg-subtle">Founder, Bloom Cafe - Toronto</div>
             </div>
             <div className="flex-1" />
             <div className="flex gap-0.5">
@@ -597,7 +569,7 @@ function BrandPanel({ current, isEditing }: { current: number; isEditing: boolea
               ))}
             </div>
           </div>
-          <p className="font-serif text-[15px] italic leading-6 text-white">
+          <p className="font-serif text-[15px] italic leading-6 text-fg">
             &quot;Found three creators in our city in a week. Our launch hit 2M views.&quot;
           </p>
         </div>
@@ -617,256 +589,32 @@ function CompletionScreen({
 }) {
   return (
     <div className="scout-onboarding-step-in flex max-w-[560px] flex-col items-start px-5 py-16 sm:px-10 lg:px-14 lg:py-20">
-      <div className="mb-8 flex h-[72px] w-[72px] items-center justify-center rounded-full glass">
+      <div className="mb-8 flex h-[72px] w-[72px] items-center justify-center rounded-full surface text-fg">
         <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <path d="M9 18.5L15 24.5L27 12.5" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M9 18.5L15 24.5L27 12.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
-      <h1 className="m-0 font-display text-[38px] font-bold leading-tight text-[var(--color-text)]">
+      <h1 className="m-0 font-display text-[38px] font-bold leading-tight text-fg">
         {brandName} is {isEditing ? "updated" : "ready"}
         <br />
-        to meet <em className="text-[var(--color-accent-fg)]">creators</em>.
+        to meet <em className="text-brand-fg">creators</em>.
       </h1>
-      <p className="mt-4 max-w-[440px] text-[15px] leading-7 text-[var(--color-text-muted)]">
+      <p className="mt-4 max-w-[440px] text-[15px] leading-7 text-fg-muted">
         Your profile is live. Browse creators in your city or post your first brief, and Scout will surface
         matches as they roll in.
       </p>
-      <button
-        type="button"
-        onClick={onDashboard}
-        className="mt-8 rounded-xl bg-[var(--color-text)] px-6 py-3 text-sm font-bold text-[var(--color-on-text)] transition hover:opacity-90 active:scale-[0.98]"
-      >
+      <Button shape="rounded" size="lg" className="mt-8" onClick={onDashboard}>
         Go to dashboard -&gt;
-      </button>
+      </Button>
     </div>
   );
-}
-
-function ConfettiBurst({ trigger }: { trigger: number }) {
-  const pieces = useMemo(() => {
-    if (!trigger) return [];
-    const colors = ["#FF4566", "#7B5FFF", "#00E5CC", "#FFB800", "#FFFFFF", "#FF4566"];
-    return Array.from({ length: 70 }, (_, index) => ({
-      id: `${trigger}-${index}`,
-      color: colors[index % colors.length],
-      x: Math.round(seededUnit(trigger * 101 + index * 13) * 560 - 280),
-      y: Math.round(seededUnit(trigger * 103 + index * 17) * 300 - 240),
-      rotate: Math.round(seededUnit(trigger * 107 + index * 19) * 720 - 360),
-      delay: index * 8,
-      width: 6 + seededUnit(trigger * 109 + index * 23) * 6,
-      height: 10 + seededUnit(trigger * 113 + index * 29) * 8,
-    }));
-  }, [trigger]);
-
-  if (!pieces.length) return null;
-
-  return (
-    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {pieces.map((piece) => (
-        <span
-          key={piece.id}
-          className="scout-confetti-piece absolute left-1/2 top-1/2 block rounded-sm"
-          style={
-            {
-              "--tx": `${piece.x}px`,
-              "--ty": `${piece.y}px`,
-              "--rot": `${piece.rotate}deg`,
-              animationDelay: `${piece.delay}ms`,
-              backgroundColor: piece.color,
-              width: piece.width,
-              height: piece.height,
-            } as CSSProperties
-          }
-        />
-      ))}
-    </div>
-  );
-}
-
-function seededUnit(seed: number) {
-  const value = Math.sin(seed) * 10000;
-  return value - Math.floor(value);
-}
-
-function ParticleShowlight() {
-  const hostRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    let disposed = false;
-    let observer: ResizeObserver | null = null;
-    let cleanupPixi: (() => void) | null = null;
-
-    async function start() {
-      const currentHost = hostRef.current;
-      if (!currentHost) return;
-
-      const PIXI = await import("pixi.js");
-      if (disposed || !hostRef.current) return;
-
-      const rect = currentHost.getBoundingClientRect();
-      let sceneWidth = Math.max(1, Math.round(rect.width));
-      let sceneHeight = Math.max(1, Math.round(rect.height));
-      const resolution = Math.min(window.devicePixelRatio || 1, 2);
-
-      const app = new PIXI.Application();
-      await app.init({
-        width: sceneWidth,
-        height: sceneHeight,
-        backgroundAlpha: 0,
-        antialias: true,
-        autoDensity: true,
-        resolution,
-        preference: "webgl",
-      });
-
-      if (disposed || !hostRef.current) {
-        app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
-        return;
-      }
-
-      app.canvas.style.width = "100%";
-      app.canvas.style.height = "100%";
-      app.canvas.style.display = "block";
-      currentHost.innerHTML = "";
-      currentHost.appendChild(app.canvas);
-
-      const makeGradTex = (hex: string, opacity = 1) => {
-        const c = document.createElement("canvas");
-        c.width = 256;
-        c.height = 256;
-        const ctx = c.getContext("2d");
-        if (!ctx) return PIXI.Texture.EMPTY;
-        const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-        const op = Math.round(opacity * 255).toString(16).padStart(2, "0");
-        g.addColorStop(0, hex + op);
-        g.addColorStop(0.5, hex + "44");
-        g.addColorStop(1, hex + "00");
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 256, 256);
-        return PIXI.Texture.from(c);
-      };
-
-      const palettes = [
-        { hex: "#FF4566", weight: 3 },
-        { hex: "#7B5FFF", weight: 3 },
-        { hex: "#00E5CC", weight: 2 },
-        { hex: "#FFB800", weight: 1 },
-        { hex: "#F2F2FF", weight: 1 },
-      ];
-      const weighted = palettes.flatMap((palette) => Array(palette.weight).fill(palette.hex));
-
-      const blobs: PixiBlob[] = [];
-      for (let i = 0; i < 12; i += 1) {
-        const tex = makeGradTex(weighted[i % weighted.length]);
-        const sprite = new PIXI.Sprite(tex);
-        sprite.anchor.set(0.5);
-        const size = 220 + Math.random() * 260;
-        sprite.width = size;
-        sprite.height = size;
-        sprite.x = Math.random() * sceneWidth;
-        sprite.y = Math.random() * sceneHeight;
-        sprite.alpha = 0.1 + Math.random() * 0.14;
-        sprite.blendMode = "screen";
-        app.stage.addChild(sprite);
-        blobs.push({
-          sprite,
-          baseX: sprite.x,
-          baseY: sprite.y,
-          ax: 50 + Math.random() * 100,
-          ay: 40 + Math.random() * 70,
-          sx: 0.0003 + Math.random() * 0.0005,
-          sy: 0.0004 + Math.random() * 0.0006,
-          phase: Math.random() * Math.PI * 2,
-          baseAlpha: sprite.alpha,
-          pulse: 0.5 + Math.random() * 1,
-        });
-      }
-
-      const stars: PixiStar[] = [];
-      for (let i = 0; i < 40; i += 1) {
-        const g = new PIXI.Graphics();
-        const isAccent = Math.random() < 0.15;
-        g.beginFill(isAccent ? 0xFF4566 : 0xffffff, 1);
-        g.drawCircle(0, 0, isAccent ? 1.6 : 1);
-        g.endFill();
-        g.x = Math.random() * sceneWidth;
-        g.y = Math.random() * sceneHeight;
-        g.alpha = 0;
-        app.stage.addChild(g);
-        stars.push({
-          g,
-          phase: Math.random() * Math.PI * 2,
-          sp: 0.4 + Math.random() * 1.4,
-          max: 0.4 + Math.random() * 0.5,
-        });
-      }
-
-      let elapsed = 0;
-      const tick = (ticker: { deltaTime: number }) => {
-        elapsed += ticker.deltaTime;
-        blobs.forEach((blob) => {
-          blob.sprite.x = blob.baseX + Math.sin(elapsed * blob.sx + blob.phase) * blob.ax;
-          blob.sprite.y = blob.baseY + Math.cos(elapsed * blob.sy + blob.phase * 1.3) * blob.ay;
-          blob.sprite.alpha = blob.baseAlpha + Math.sin(elapsed * 0.02 * blob.pulse + blob.phase) * 0.06;
-        });
-        stars.forEach((star) => {
-          star.g.alpha = Math.max(0, Math.sin(elapsed * 0.025 * star.sp + star.phase)) * star.max;
-        });
-      };
-
-      app.ticker.add(tick);
-
-      observer = new ResizeObserver(([entry]) => {
-        const nextWidth = Math.max(1, Math.round(entry.contentRect.width));
-        const nextHeight = Math.max(1, Math.round(entry.contentRect.height));
-        if (nextWidth === sceneWidth && nextHeight === sceneHeight) return;
-
-        const sx = nextWidth / sceneWidth;
-        const sy = nextHeight / sceneHeight;
-        app.renderer.resize(nextWidth, nextHeight, resolution);
-        blobs.forEach((blob) => {
-          blob.baseX *= sx;
-          blob.baseY *= sy;
-          blob.sprite.x *= sx;
-          blob.sprite.y *= sy;
-        });
-        stars.forEach((star) => {
-          star.g.x *= sx;
-          star.g.y *= sy;
-        });
-        sceneWidth = nextWidth;
-        sceneHeight = nextHeight;
-      });
-      observer.observe(currentHost);
-
-      cleanupPixi = () => {
-        observer?.disconnect();
-        app.ticker.remove(tick);
-        app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
-      };
-    }
-
-    start().catch((error: unknown) => {
-      console.error("[onboarding] Pixi showlight failed:", error);
-    });
-
-    return () => {
-      disposed = true;
-      cleanupPixi?.();
-    };
-  }, []);
-
-  return <div ref={hostRef} className="pointer-events-none absolute inset-0 z-0 h-full w-full" aria-hidden="true" />;
 }
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-[11px] font-bold uppercase text-[var(--color-text)]">
-        {label} {required ? <span className="text-[var(--color-accent-fg)]">*</span> : null}
+      <span className="mb-2 block text-[11px] font-bold uppercase text-fg">
+        {label} {required ? <span className="text-brand-fg">*</span> : null}
       </span>
       {children}
     </label>
@@ -874,13 +622,7 @@ function FormField({ label, required, children }: { label: string; required?: bo
 }
 
 function ScoutLogo() {
-  return (
-    <div className="inline-flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-mark-white.png" alt="Scout logo" width={28} height={28} className="shrink-0" />
-      <span className="font-display text-2xl font-extrabold leading-none text-white">Scout</span>
-    </div>
-  );
+  return <ScoutWordmark size={28} wordmarkClassName="text-2xl font-extrabold" />;
 }
 
 function PlusIcon() {
@@ -902,7 +644,7 @@ function CheckIcon() {
 function SparkIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M8 1L9.5 5.5L14 7L9.5 8.5L8 13L6.5 8.5L2 7L6.5 5.5L8 1Z" fill="var(--scout-lime)" />
+      <path d="M8 1L9.5 5.5L14 7L9.5 8.5L8 13L6.5 8.5L2 7L6.5 5.5L8 1Z" className="fill-brand-fg" />
     </svg>
   );
 }
@@ -912,7 +654,7 @@ function StarIcon() {
     <svg width="11" height="11" viewBox="0 0 13 13" fill="none" aria-hidden="true">
       <path
         d="M6.5 1L8.18 4.4L12 4.95L9.25 7.6L9.86 11.4L6.5 9.6L3.14 11.4L3.75 7.6L1 4.95L4.82 4.4L6.5 1Z"
-        fill="#FFB800"
+        className="fill-warning"
       />
     </svg>
   );

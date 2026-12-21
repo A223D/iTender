@@ -15,8 +15,8 @@ type NavLinkProps = {
 function NavLink({ href, active, icon, children }: NavLinkProps) {
   const base = "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition";
   const styles = active
-    ? `${base} glass text-[var(--color-text)]`
-    : `${base} text-[var(--color-text-muted)] hover:bg-white/[0.06] hover:text-[var(--color-text)]`;
+    ? `${base} surface text-fg`
+    : `${base} text-fg-muted hover:bg-tile hover:text-fg`;
   return (
     <Link href={href} className={styles}>
       {icon}
@@ -60,29 +60,29 @@ export function BusinessSidebar({
   const initial = logoInitial(profile.brand_name);
 
   return (
-    <aside className="glass relative hidden w-[240px] shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-white/10 lg:flex">
+    <aside className="surface relative hidden w-[240px] shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-line lg:flex">
       <div className="relative z-10 flex h-full flex-col">
         {/* Wordmark */}
         <div className="px-5 pb-4 pt-6">
           <div className="inline-flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark.png" alt="Scout logo" width={22} height={22} className="shrink-0 dark:invert" />
-            <span className="text-base font-extrabold text-[var(--color-text)]">Scout</span>
+            <img src="/logo-mark-white.png" alt="Scout logo" width={22} height={22} className="shrink-0" />
+            <span className="text-base font-extrabold text-fg">Scout</span>
           </div>
         </div>
 
         {/* Brand identity card */}
-        <div className="mx-3 rounded-[14px] glass p-4">
+        <div className="mx-3 rounded-[14px] surface p-4">
           {profile.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={profile.logo_url} alt="Brand logo" className="h-11 w-11 rounded-xl object-cover" />
           ) : (
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl glass text-sm font-bold text-[var(--color-text)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl surface text-sm font-bold text-fg">
               {initial}
             </div>
           )}
-          <p className="mt-3 text-sm font-bold leading-tight text-[var(--color-text)]">{profile.brand_name}</p>
-          <p className="text-xs text-[var(--color-text-hint)]">Business Account</p>
+          <p className="mt-3 text-sm font-bold leading-tight text-fg">{profile.brand_name}</p>
+          <p className="text-xs text-fg-subtle">Business Account</p>
         </div>
 
         {/* Nav */}
@@ -103,28 +103,28 @@ export function BusinessSidebar({
         {incomplete ? (
           <Link
             href="/onboarding/business"
-            className="mx-3 mb-3 block rounded-[14px] glass border border-error/30 px-4 py-3 transition hover:opacity-80"
+            className="mx-3 mb-3 block rounded-[14px] surface border border-danger/30 px-4 py-3 transition hover:opacity-80"
           >
-            <p className="text-xs font-semibold text-error">Complete your profile</p>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{profileNudgeText(profile)}</p>
+            <p className="text-xs font-semibold text-danger">Complete your profile</p>
+            <p className="mt-0.5 text-xs text-fg-muted">{profileNudgeText(profile)}</p>
           </Link>
         ) : null}
 
         {/* Quick jump hint */}
-        <div className="mx-3 mb-3 flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-text-hint)]">
+        <div className="mx-3 mb-3 flex items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-fg-subtle">
             <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
           </svg>
-          <span className="flex-1 text-xs text-[var(--color-text-muted)]">Quick jump</span>
+          <span className="flex-1 text-xs text-fg-muted">Quick jump</span>
           <span className="flex items-center gap-0.5">
-            <kbd className="inline-flex h-4 items-center justify-center rounded px-1 font-mono text-[10px] text-[var(--color-text-hint)]" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>⌘</kbd>
-            <kbd className="inline-flex h-4 items-center justify-center rounded px-1 font-mono text-[10px] text-[var(--color-text-hint)]" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>K</kbd>
+            <kbd className="kbd">⌘</kbd>
+            <kbd className="kbd">K</kbd>
           </span>
         </div>
 
         {/* Sign out */}
         <div className="px-4 pb-6">
-          <SignOutButton className="w-full rounded-xl glass px-4 py-2 text-sm font-semibold text-[var(--color-text-muted)] transition hover:text-[var(--color-text)]" />
+          <SignOutButton className="w-full rounded-xl surface px-4 py-2 text-sm font-semibold text-fg-muted transition hover:text-fg" />
         </div>
       </div>
     </aside>

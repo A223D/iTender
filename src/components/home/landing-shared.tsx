@@ -1,11 +1,13 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
-import Image from "next/image";
+import { type FormEvent, type ReactNode, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+import { ScoutLogo } from "@/components/ui/scout-logo";
 import type { Audience } from "@/lib/audience";
+import { BUSINESS_SIGN_IN_PATH, launchConfig } from "@/lib/launch";
+import { cn } from "@/lib/utils";
 
-export type Theme = "dark" | "light";
 export type WaitlistRole = "creator" | "brand";
 
 export type WaitlistFormState = {
@@ -41,194 +43,186 @@ export function getWaitlistRole(audience: Audience): WaitlistRole {
 export const WAITLIST_ANCHOR_ID = "waitlist";
 export const WAITLIST_FORM_ID = "waitlist-form";
 
-function IconSun() {
+/** Height of the sticky landing nav, used to offset in-page scrolling. */
+export const LANDING_NAV_HEIGHT = 64;
+
+/** Smooth-scrolls to an element below the sticky nav (instant when reduced motion is on). */
+export function scrollToElement(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - LANDING_NAV_HEIGHT - 16);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+// ── Layout helpers ───────────────────────────────────────────────────────────
+
+export function Container({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("mx-auto w-full max-w-[1200px] px-[18px] sm:px-7", className)}>{children}</div>;
+}
+
+export function SectionHeading({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-    </svg>
+    <div className="mx-auto mb-10 max-w-[680px] text-center sm:mb-12">
+      <h2 className="text-balance text-[clamp(28px,3.8vw,46px)] font-bold uppercase leading-[1.06] tracking-[-0.02em] text-fg">
+        {title}
+      </h2>
+      {children ? (
+        <p className="mx-auto mt-5 max-w-[60ch] text-pretty text-[clamp(15px,1.5vw,19px)] leading-relaxed text-fg-muted">
+          {children}
+        </p>
+      ) : null}
+    </div>
   );
-}
-
-function IconMoon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  );
-}
-
-export function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) => void }) {
-  const isDark = theme === "dark";
-  return (
-    <button
-      type="button"
-      className="scout-focus"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      aria-pressed={isDark}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        padding: "5px 8px",
-        borderRadius: 999,
-        border: "1px solid var(--color-divider)",
-        background: "transparent",
-        cursor: "pointer",
-        color: "var(--color-text-muted)",
-        transition: "border-color 160ms ease",
-      }}
-    >
-      {/* sun icon */}
-      <span style={{ color: !isDark ? "var(--color-text)" : "var(--color-text-hint)", transition: "color 200ms ease", display: "inline-flex" }}>
-        <IconSun />
-      </span>
-      {/* knob track */}
-      <span style={{
-        position: "relative",
-        width: 30,
-        height: 16,
-        borderRadius: 999,
-        background: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.10)",
-        border: "1px solid var(--color-divider)",
-        display: "inline-block",
-        transition: "background 200ms ease",
-        flexShrink: 0,
-      }}>
-        <span style={{
-          position: "absolute",
-          top: 2,
-          left: isDark ? 14 : 2,
-          width: 10,
-          height: 10,
-          borderRadius: "50%",
-          background: isDark ? "#FFFFFF" : "#0F172A",
-          transition: "left 200ms cubic-bezier(0.22,1,0.36,1), background 200ms ease",
-        }} />
-      </span>
-      {/* moon icon */}
-      <span style={{ color: isDark ? "var(--color-text)" : "var(--color-text-hint)", transition: "color 200ms ease", display: "inline-flex" }}>
-        <IconMoon />
-      </span>
-    </button>
-  );
-}
-
-export function ScoutMark({ theme, size }: { theme: Theme; size: number }) {
-  return (
-    <Image
-      src={theme === "dark" ? "/logo-mark-white.png" : "/logo-mark.png"}
-      width={size}
-      height={size}
-      alt="Scout"
-      style={{ borderRadius: "50%" }}
-    />
-  );
-}
-
-export function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "dark";
-  // Use the class already set by the layout inline script (which checks localStorage + OS)
-  if (document.documentElement.classList.contains("light")) return "light";
-  if (document.documentElement.classList.contains("dark")) return "dark";
-  // Fallback to OS preference
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-export function setFavicon(theme: Theme) {
-  const href = theme === "dark" ? "/logo-mark-white.png" : "/logo-mark.png";
-  const linkId = "scout-theme-favicon";
-  let link = document.querySelector<HTMLLinkElement>(`link#${linkId}`);
-
-  if (!link) {
-    link = document.createElement("link");
-    link.id = linkId;
-    link.rel = "icon";
-    link.type = "image/png";
-    document.head.appendChild(link);
-  }
-
-  link.href = href;
 }
 
 // ── Nav ──────────────────────────────────────────────────────────────────────
 
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      {open ? (
+        <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      ) : (
+        <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
 export function Nav({
-  aud, theme, setTheme, onJoinWaitlist, homeHref = "#top", sectionPrefix = "",
+  aud,
+  onGetStarted,
+  homeHref = "#top",
+  sectionPrefix = "",
 }: {
   aud: Audience;
-  theme: Theme; setTheme: (t: Theme) => void;
-  onJoinWaitlist: (which: Audience) => void;
+  /** Business → sign-in when the app is open, otherwise the waitlist (see lib/launch.ts). */
+  onGetStarted: (which: Audience) => void;
   homeHref?: string;
   sectionPrefix?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const close = () => setMenuOpen(false);
 
+  const links = [
+    { href: `${sectionPrefix}#why`, label: "Why Scout?" },
+    { href: `${sectionPrefix}#showcase`, label: "How it works" },
+    { href: "/waitlist", label: "Waitlist" },
+  ];
+
   return (
-    <>
-      <header className="v2-nav">
-        <a href={homeHref} className="scout-focus" onClick={close} style={{ display: "inline-flex", alignItems: "center", gap: 10, textDecoration: "none", color: "var(--color-text)", flexShrink: 0 }}>
-          <ScoutMark theme={theme} size={28} />
-          <span style={{ fontWeight: 900, letterSpacing: "-0.01em", fontSize: 17 }}>Scout</span>
+    <header className="sticky top-0 z-40 border-b border-line bg-canvas-subtle pt-[env(safe-area-inset-top)]">
+      <div className="flex h-16 items-center gap-3 px-[18px] sm:gap-5 sm:px-7">
+        <a href={homeHref} onClick={close} className="shrink-0 rounded-lg" aria-label="Scout home">
+          <ScoutLogo size={28} />
         </a>
-        <nav className="v2-nav-links">
-          <a href={`${sectionPrefix}#why`} className="v2-nav-link">Why Scout?</a>
-          <a href={`${sectionPrefix}#showcase`} className="v2-nav-link">How it works</a>
-          <a href="/waitlist" className="v2-nav-link">Waitlist</a>
+
+        <nav aria-label="Primary" className="ml-3 hidden items-center gap-1 lg:flex">
+          {links.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium text-fg-muted transition-colors hover:bg-tile hover:text-fg"
+            >
+              {link.label}
+            </a>
+          ))}
         </nav>
-        <div className="v2-nav-actions">
-          <ThemeToggle theme={theme} setTheme={setTheme} />
-          <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm v2-nav-login" onClick={() => onJoinWaitlist("business")}>Business login</button>
-          <button type="button" className="v2-btn v2-btn-primary v2-btn-sm v2-nav-cta-desktop" onClick={() => onJoinWaitlist(aud)}>Get started</button>
-          <button
-            type="button"
-            className="v2-nav-hamburger scout-focus"
+
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => onGetStarted("business")}>
+            Business login
+          </Button>
+          <Button size="sm" className="hidden lg:inline-flex" onClick={() => onGetStarted(aud)}>
+            Get started
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            shape="rounded"
+            className="text-fg lg:hidden"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
+            aria-controls="landing-mobile-menu"
+            onClick={() => setMenuOpen((open) => !open)}
           >
-            {menuOpen ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            )}
-          </button>
+            <MenuIcon open={menuOpen} />
+          </Button>
         </div>
-      </header>
-      {menuOpen && (
-        <div className="v2-mobile-menu" role="dialog" aria-label="Navigation menu">
-          <nav style={{ display: "flex", flexDirection: "column" }}>
-            <a href={`${sectionPrefix}#why`} className="v2-mobile-menu-link" onClick={close}>Why Scout?</a>
-            <a href={`${sectionPrefix}#showcase`} className="v2-mobile-menu-link" onClick={close}>How it works</a>
-            <a href="/waitlist" className="v2-mobile-menu-link" onClick={close}>Waitlist</a>
+      </div>
+
+      {menuOpen ? (
+        <div
+          id="landing-mobile-menu"
+          className="fixed inset-x-0 bottom-0 top-[calc(4rem+env(safe-area-inset-top))] z-40 flex flex-col gap-6 overflow-y-auto border-t border-line bg-canvas-subtle px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4 lg:hidden"
+        >
+          <nav aria-label="Mobile" className="flex flex-col">
+            {links.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={close}
+                className="block border-b border-line px-1 py-3.5 text-base font-medium text-fg-muted transition-colors last:border-b-0 hover:text-fg"
+              >
+                {link.label}
+              </a>
+            ))}
           </nav>
-          <div className="v2-mobile-menu-actions">
-            <button type="button" className="v2-btn v2-btn-ghost v2-btn-sm" style={{ width: "100%" }} onClick={() => { onJoinWaitlist("business"); close(); }}>
+          <div className="mt-auto flex flex-col gap-2.5">
+            <Button variant="outline" fullWidth onClick={() => { onGetStarted("business"); close(); }}>
               Business login
-            </button>
-            <button type="button" className="v2-btn v2-btn-primary v2-btn-sm" style={{ width: "100%" }} onClick={() => { onJoinWaitlist(aud); close(); }}>
+            </Button>
+            <Button fullWidth onClick={() => { onGetStarted(aud); close(); }}>
               Get started
-            </button>
+            </Button>
           </div>
         </div>
-      )}
-    </>
+      ) : null}
+    </header>
   );
 }
 
 // ── Waitlist form ────────────────────────────────────────────────────────────
 
+const fieldClass = "field min-h-12 w-full text-[15px] font-medium sm:min-h-[54px]";
+const labelClass = "text-[15px] font-semibold tracking-[-0.01em] text-fg";
+
+function Field({ id, label, optional, children }: { id: string; label: string; optional?: boolean; children: ReactNode }) {
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className={labelClass}>
+        {label} {optional ? <span className="font-semibold text-fg-subtle">optional</span> : null}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function RoleOption({ value, label, checked, onSelect }: { value: WaitlistRole; label: string; checked: boolean; onSelect: () => void }) {
+  return (
+    <label
+      className={cn(
+        "relative grid cursor-pointer gap-1 rounded-2xl border p-3.5 transition-colors",
+        checked ? "border-accent/60 bg-accent/10" : "border-line bg-field hover:border-line-strong",
+      )}
+    >
+      <input type="radio" name="role" value={value} checked={checked} onChange={onSelect} className="peer sr-only" />
+      <span className="text-[15px] font-semibold tracking-[-0.01em] text-fg">{label}</span>
+      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-2xl peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
+    </label>
+  );
+}
+
 export function WaitlistSection({
-  selectedRole, onRoleChange,
+  selectedRole,
+  onRoleChange,
+  creatorsOnly = false,
 }: {
   selectedRole: WaitlistRole;
   onRoleChange: (role: WaitlistRole) => void;
+  /** When the business app is open, the waitlist is for creators only. */
+  creatorsOnly?: boolean;
 }) {
   const [form, setForm] = useState<WaitlistFormState>(initialWaitlistForm);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
@@ -245,7 +239,8 @@ export function WaitlistSection({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const validationError = validateWaitlistForm(form, selectedRole);
+    const role: WaitlistRole = isCreator ? "creator" : "brand";
+    const validationError = validateWaitlistForm(form, role);
     if (validationError) {
       setStatus("error");
       setMessage(validationError);
@@ -255,16 +250,22 @@ export function WaitlistSection({
     setStatus("submitting");
     setMessage("");
 
-    const response = await fetch("/api/waitlist", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, role: selectedRole }),
-    });
-    const result = await response.json().catch(() => ({}));
+    try {
+      const response = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, role }),
+      });
+      const result = await response.json().catch(() => ({}));
 
-    if (!response.ok) {
+      if (!response.ok) {
+        setStatus("error");
+        setMessage(typeof result?.error === "string" ? result.error : "Could not join the waitlist right now.");
+        return;
+      }
+    } catch {
       setStatus("error");
-      setMessage(typeof result?.error === "string" ? result.error : "Could not join the waitlist right now.");
+      setMessage("Could not reach Scout. Check your connection and try again.");
       return;
     }
 
@@ -273,202 +274,224 @@ export function WaitlistSection({
     setForm(initialWaitlistForm);
   }
 
-  const isCreator = selectedRole === "creator";
+  const isCreator = creatorsOnly || selectedRole === "creator";
   const isSubmitting = status === "submitting";
 
   return (
-    <section className="v2-section v2-waitlist-page-section">
-      <div className="v2-container">
-        <div id={WAITLIST_ANCHOR_ID} className="v2-waitlist v2-reveal">
-          <div className="v2-waitlist-copy">
-            <h2 className="v2-h2" style={{ color: "var(--accent)" }}>Join the Paid Collab Pool</h2>
-            <p className="v2-sub">
-              Be among the first to try Scout paid collabs. Tell us a bit about yourself so we can bring the right creators and businesses onto the platform as we grow.
+    <section className="py-5 sm:pb-8 sm:pt-11">
+      <Container>
+        <div
+          id={WAITLIST_ANCHOR_ID}
+          className="relative grid scroll-mt-20 gap-6 overflow-hidden rounded-[22px] border border-line bg-surface p-5 sm:rounded-[28px] sm:p-7 min-[861px]:grid-cols-[minmax(0,0.82fr)_minmax(320px,1fr)] min-[861px]:gap-9 min-[861px]:p-[42px]"
+        >
+          {/* Static corner glow */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -left-24 -top-28 h-80 w-80 rounded-full bg-[radial-gradient(circle,rgb(var(--glow-accent)/0.16),transparent_68%)]"
+          />
+
+          <div className="relative flex flex-col justify-center">
+            <h1 className="text-balance text-[clamp(28px,3.8vw,46px)] font-bold leading-[1.06] tracking-[-0.02em] text-accent">
+              Join the Paid Collab Pool
+            </h1>
+            <p className="mt-2 max-w-[44ch] text-pretty text-[clamp(15px,1.5vw,19px)] leading-relaxed text-fg-muted sm:mt-5">
+              {creatorsOnly
+                ? "The Scout creator app is on its way. Tell us a bit about yourself and we'll let you know as soon as paid collabs open for creators."
+                : "Be among the first to try Scout paid collabs. Tell us a bit about yourself so we can bring the right creators and businesses onto the platform as we grow."}
             </p>
           </div>
 
-          <form id={WAITLIST_FORM_ID} className="v2-waitlist-form" onSubmit={onSubmit} noValidate>
-            <div className="v2-field">
-              <label htmlFor="waitlist-name">Name</label>
+          <form
+            id={WAITLIST_FORM_ID}
+            onSubmit={onSubmit}
+            noValidate
+            className="relative grid scroll-mt-20 gap-2.5 rounded-[18px] border border-line bg-canvas-subtle p-4 sm:gap-3.5 sm:rounded-[22px] sm:p-[22px]"
+          >
+            <Field id="waitlist-name" label="Name">
               <input
                 id="waitlist-name"
                 name="name"
-                className="input-recessed"
+                className={fieldClass}
                 value={form.name}
                 onChange={(event) => updateField("name", event.target.value)}
                 autoComplete="name"
                 required
               />
-            </div>
+            </Field>
 
-            <div className="v2-field-row">
-              <div className="v2-field">
-                <label htmlFor="waitlist-email">Email</label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field id="waitlist-email" label="Email">
                 <input
                   id="waitlist-email"
                   name="email"
                   type="email"
-                  className="input-recessed"
+                  inputMode="email"
+                  className={fieldClass}
                   value={form.email}
                   onChange={(event) => updateField("email", event.target.value)}
                   autoComplete="email"
                   placeholder="you@example.com"
                 />
-              </div>
-              <div className="v2-field">
-                <label htmlFor="waitlist-phone">Phone</label>
+              </Field>
+              <Field id="waitlist-phone" label="Phone">
                 <input
                   id="waitlist-phone"
                   name="phone"
                   type="tel"
-                  className="input-recessed"
+                  inputMode="tel"
+                  className={fieldClass}
                   value={form.phone}
                   onChange={(event) => updateField("phone", event.target.value)}
                   autoComplete="tel"
                   placeholder="Optional if email is added"
                 />
-              </div>
+              </Field>
             </div>
 
-            <fieldset className="v2-role-field">
-              <legend>I am a</legend>
-              <div className="v2-role-grid">
-                <label className={`v2-role-card ${isCreator ? "active" : ""}`}>
-                  <input
-                    type="radio"
-                    name="role"
-                    value="creator"
-                    checked={isCreator}
-                    onChange={() => onRoleChange("creator")}
-                  />
-                  <span>Creator</span>
-                </label>
-                <label className={`v2-role-card ${!isCreator ? "active" : ""}`}>
-                  <input
-                    type="radio"
-                    name="role"
-                    value="brand"
-                    checked={!isCreator}
-                    onChange={() => onRoleChange("brand")}
-                  />
-                  <span>Brand</span>
-                </label>
-              </div>
-            </fieldset>
+            {creatorsOnly ? (
+              <p className="m-0 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13px] leading-snug text-fg-muted">
+                Are you a business?{" "}
+                <a href={BUSINESS_SIGN_IN_PATH} className="font-semibold text-fg underline underline-offset-2">
+                  Scout for Business is open — sign in to start a campaign
+                </a>
+                .
+              </p>
+            ) : (
+              <fieldset className="m-0 grid gap-2 border-0 p-0">
+                <legend className={cn(labelClass, "mb-2")}>I am a</legend>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <RoleOption value="creator" label="Creator" checked={isCreator} onSelect={() => onRoleChange("creator")} />
+                  <RoleOption value="brand" label="Brand" checked={!isCreator} onSelect={() => onRoleChange("brand")} />
+                </div>
+              </fieldset>
+            )}
 
             {isCreator ? (
-              <div className="v2-field">
-                <label htmlFor="waitlist-instagram">Instagram handle</label>
+              <Field id="waitlist-instagram" label="Instagram handle">
                 <input
                   id="waitlist-instagram"
                   name="instagramHandle"
-                  className="input-recessed"
+                  className={fieldClass}
                   value={form.instagramHandle}
                   onChange={(event) => updateField("instagramHandle", event.target.value)}
                   autoComplete="off"
+                  autoCapitalize="none"
                   placeholder="@yourhandle"
                   required
                 />
-              </div>
+              </Field>
             ) : (
-              <div className="v2-field-row">
-                <div className="v2-field">
-                  <label htmlFor="waitlist-company">Company name</label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field id="waitlist-company" label="Company name">
                   <input
                     id="waitlist-company"
                     name="companyName"
-                    className="input-recessed"
+                    className={fieldClass}
                     value={form.companyName}
                     onChange={(event) => updateField("companyName", event.target.value)}
                     autoComplete="organization"
                     required
                   />
-                </div>
-                <div className="v2-field">
-                  <label htmlFor="waitlist-website">Website <span>optional</span></label>
+                </Field>
+                <Field id="waitlist-website" label="Website" optional>
                   <input
                     id="waitlist-website"
                     name="websiteUrl"
                     type="url"
-                    className="input-recessed"
+                    inputMode="url"
+                    className={fieldClass}
                     value={form.websiteUrl}
                     onChange={(event) => updateField("websiteUrl", event.target.value)}
                     autoComplete="url"
+                    autoCapitalize="none"
                     placeholder="https://example.com"
                   />
-                </div>
+                </Field>
               </div>
             )}
 
-            <div className="v2-waitlist-actions">
-              <button type="submit" className="v2-btn v2-btn-primary" disabled={isSubmitting}>
+            <div className="mt-0.5 flex flex-col items-stretch gap-3.5 sm:flex-row sm:items-center">
+              <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
                 {isSubmitting ? "Joining..." : "Join the waitlist"}
-              </button>
-              <p className="v2-field-hint">Email or phone is required. We will only use it for Scout launch updates.</p>
+              </Button>
+              <p className="m-0 text-xs leading-snug text-fg-subtle">
+                Email or phone is required. We will only use it for Scout launch updates.
+              </p>
             </div>
 
             {message ? (
-              <p className={`v2-form-message ${status === "success" ? "success" : "error"}`} role={status === "error" ? "alert" : "status"}>
+              <p
+                role={status === "error" ? "alert" : "status"}
+                className={cn(
+                  "m-0 rounded-xl border px-3 py-2.5 text-[13px] leading-snug",
+                  status === "success" ? "border-accent/25 bg-accent/10 text-accent" : "border-danger/25 bg-danger/10 text-danger",
+                )}
+              >
                 {message}
               </p>
             ) : null}
           </form>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
 
 // ── Footer ───────────────────────────────────────────────────────────────────
 
+const footerLinkClass = "text-[13px] text-fg-muted transition-colors hover:text-fg";
+
+function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <h4 className="eyebrow m-0 mb-3.5 text-[10.5px]">{title}</h4>
+      <ul className="m-0 grid list-none gap-2.5 p-0">{children}</ul>
+    </div>
+  );
+}
+
 export function Footer({
-  theme, onJoinWaitlist, onShowHowItWorks, homeHref = "#top",
+  onGetStarted,
+  onShowHowItWorks,
+  homeHref = "#top",
 }: {
-  theme: Theme;
-  onJoinWaitlist: (w: Audience) => void;
+  onGetStarted: (w: Audience) => void;
   onShowHowItWorks: (w: Audience) => void;
   homeHref?: string;
 }) {
   return (
-    <footer className="v2-footer">
-      <div className="v2-container">
-        <div className="v2-footer-grid">
-          <div className="v2-footer-brand">
-            <a href={homeHref} style={{ display: "inline-flex", alignItems: "center", gap: 10, textDecoration: "none", color: "var(--color-text)" }}>
-              <ScoutMark theme={theme} size={26} />
-              <span style={{ fontWeight: 900, fontSize: 16 }}>Scout</span>
+    <footer className="border-t border-line bg-canvas pb-[calc(3.5rem+env(safe-area-inset-bottom))] pt-12">
+      <Container>
+        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div>
+            <a href={homeHref} aria-label="Scout home" className="inline-flex rounded-lg">
+              <ScoutLogo size={26} wordmarkClassName="text-base" />
             </a>
-            <p>The link between creators and businesses.</p>
+            <p className="mt-3 max-w-[36ch] text-[13px] leading-relaxed text-fg-muted">The link between creators and businesses.</p>
           </div>
-          <div>
-            <h4>Creators</h4>
-            <ul>
-              <li><button type="button" onClick={() => onJoinWaitlist("creator")}>Join creator waitlist</button></li>
-              <li><button type="button" onClick={() => onShowHowItWorks("creator")}>How it works</button></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Businesses</h4>
-            <ul>
-              <li><button type="button" onClick={() => onJoinWaitlist("business")}>Join business waitlist</button></li>
-              <li><button type="button" onClick={() => onShowHowItWorks("business")}>How it works</button></li>
-            </ul>
-          </div>
-          <div>
-            <h4>Company</h4>
-            <ul>
-              <li><a href="#">Pricing</a></li>
-              <li><a href="#">Help</a></li>
-              <li><a href="#">Privacy</a></li>
-              <li><a href="#">Terms</a></li>
-            </ul>
-          </div>
+          <FooterColumn title="Creators">
+            <li><button type="button" className={footerLinkClass} onClick={() => onGetStarted("creator")}>Join creator waitlist</button></li>
+            <li><button type="button" className={footerLinkClass} onClick={() => onShowHowItWorks("creator")}>How it works</button></li>
+          </FooterColumn>
+          <FooterColumn title="Businesses">
+            <li>
+              <button type="button" className={footerLinkClass} onClick={() => onGetStarted("business")}>
+                {launchConfig.appOpen ? "Start a campaign" : "Join business waitlist"}
+              </button>
+            </li>
+            <li><button type="button" className={footerLinkClass} onClick={() => onShowHowItWorks("business")}>How it works</button></li>
+          </FooterColumn>
+          <FooterColumn title="Company">
+            {["Pricing", "Help", "Privacy", "Terms"].map((label) => (
+              <li key={label}><a href="#" className={footerLinkClass}>{label}</a></li>
+            ))}
+          </FooterColumn>
         </div>
-        <div className="v2-footer-base">
+        <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-line pt-6 font-mono text-[11px] text-fg-subtle">
           <span>© 2026 Scout · micro-influencer collaborations, locally</span>
           <span>made for creators &amp; the brands who get them</span>
         </div>
-      </div>
+      </Container>
     </footer>
   );
 }

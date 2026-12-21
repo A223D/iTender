@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createServiceClient } from "@/utils/supabase/service";
 import { executeUserDeletion } from "@/lib/delete-user";
 import { AdminUserSearch } from "./search";
+import { buttonVariants } from "@/components/ui/button";
 
 // ── Server Actions ─────────────────────────────────────────────────────────────
 
@@ -56,15 +57,15 @@ export default async function AdminUsersPage({
 
   if (!isAuthenticated) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-transparent px-4">
+      <main className="flex min-h-screen items-center justify-center px-4">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center gap-3 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-white/20 to-white/10 text-sm font-bold text-white ">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-tile text-sm font-bold text-fg">
               S
             </div>
             <div>
-              <p className="text-lg font-semibold text-[var(--color-text)]">Admin Access</p>
-              <p className="mt-1 text-sm text-[var(--color-text-hint)]">Enter the admin secret to continue</p>
+              <p className="text-lg font-semibold text-fg">Admin Access</p>
+              <p className="mt-1 text-sm text-fg-subtle">Enter the admin secret to continue</p>
             </div>
           </div>
 
@@ -74,16 +75,16 @@ export default async function AdminUsersPage({
               name="secret"
               autoFocus
               placeholder="Admin secret"
-              className="w-full rounded-2xl border border-white/10 glass px-4 py-3 text-sm text-[var(--color-text)] outline-none transition placeholder:text-[var(--color-text-hint)] focus:border-white/30"
+              className="field w-full text-sm"
             />
             {hasError ? (
-              <p className="rounded-xl bg-error/[0.07] px-4 py-2.5 text-sm text-error">
+              <p className="rounded-xl bg-danger/[0.07] px-4 py-2.5 text-sm text-danger">
                 Incorrect secret. Try again.
               </p>
             ) : null}
             <button
               type="submit"
-              className="w-full rounded-2xl bg-moss px-4 py-3 text-sm font-bold text-white transition hover:bg-moss/90 active:scale-[0.98]"
+              className={buttonVariants({ shape: "rounded", size: "lg", fullWidth: true })}
             >
               Continue →
             </button>
@@ -94,25 +95,25 @@ export default async function AdminUsersPage({
   }
 
   return (
-    <main className="min-h-screen bg-transparent px-4 py-12">
+    <main className="min-h-screen px-4 py-12">
       <div className="mx-auto max-w-xl">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-white/20 to-white/10 text-xs font-bold text-white ">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-tile text-xs font-bold text-fg">
             S
           </div>
-          <h1 className="mt-4 font-display text-2xl font-semibold text-[var(--color-text)]">User Management</h1>
-          <p className="mt-1 text-sm text-[var(--color-text-hint)]">Search for an account and delete all associated data.</p>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-fg">User Management</h1>
+          <p className="mt-1 text-sm text-fg-subtle">Search for an account and delete all associated data.</p>
         </div>
 
-        <div className="rounded-3xl border border-black/[0.06] bg-white p-8 shadow-[0_20px_45px_rgba(22,20,18,0.08)]">
+        <div className="surface rounded-3xl p-6 sm:p-8">
           <AdminUserSearch
             searchUser={searchUser}
             deleteUser={deleteUserAsAdmin}
           />
         </div>
 
-        <p className="mt-6 text-center text-xs text-[var(--color-text-hint)]">
+        <p className="mt-6 text-center text-xs text-fg-subtle">
           Deletions are permanent and cannot be undone.
         </p>
       </div>

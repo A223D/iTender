@@ -35,7 +35,7 @@ export function CreatorAvatar({
   }
 
   return (
-    <div className={`flex ${sizeCls} ${roundedCls} items-center justify-center bg-gradient-to-br from-fuchsia-500 to-fuchsia-700 font-bold text-white`}>
+    <div className={`flex ${sizeCls} ${roundedCls} items-center justify-center bg-gradient-to-br from-brand-fg to-brand font-bold text-white`}>
       {initial}
     </div>
   );

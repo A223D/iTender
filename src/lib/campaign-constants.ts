@@ -37,11 +37,11 @@ export const STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_STYLES: Record<string, string> = {
-  live: "bg-[var(--color-accent-fg)]/10 text-[var(--color-accent-fg)]",
-  draft: "bg-white/[0.06] text-[var(--color-text-muted)]",
-  closed: "bg-error/10 text-error",
-  pending: "bg-white/[0.06] text-[var(--color-text-muted)]",
-  completed: "bg-white/[0.08] text-[var(--color-text-muted)]",
+  live: "bg-brand-fg/10 text-brand-fg",
+  draft: "bg-tile text-fg-muted",
+  closed: "bg-danger/10 text-danger",
+  pending: "bg-tile text-fg-muted",
+  completed: "bg-tile text-fg-muted",
 };
 
 

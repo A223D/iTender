@@ -1,16 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { BgStack } from "@/components/ui/bg-stack";
-import {
-  audienceCookieName,
-  getAudienceCookieValue,
-  isAudience,
-  type Audience,
-} from "@/lib/audience";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { Audience } from "@/lib/audience";
+import { getStartedHref } from "@/lib/launch";
+import { cn } from "@/lib/utils";
 import {
   MockupMatches,
   MockupDashboard,
@@ -20,134 +18,79 @@ import {
   MockupPhoneProfile,
   WindowFrame,
 } from "@/components/home/landing-mockups";
-import { Nav, Footer, type Theme, getInitialTheme, setFavicon } from "@/components/home/landing-shared";
+import { Container, Footer, Nav, SectionHeading, scrollToElement } from "@/components/home/landing-shared";
+import { storeAudience, useStoredAudience } from "@/components/home/use-stored-audience";
 
-// Runs as useLayoutEffect in the browser, useEffect on the server
-const useIsomorphicLayoutEffect =
-  typeof window !== "undefined"
-    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
-      require("react").useLayoutEffect
-    : useEffect;
+// ── Icons ────────────────────────────────────────────────────────────────────
 
-// ── Inline icon SVGs ─────────────────────────────────────────────────────────
-
-function IconStar({ size = 16 }: { size?: number }) {
+function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 2l3 7 7 .5-5.5 4.5L18 21l-6-4-6 4 1.5-7L2 9.5 9 9z" />
+      {children}
     </svg>
   );
 }
-function IconCampaigns({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
-      <rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" />
-    </svg>
-  );
-}
-function IconUser({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-7 8-7s8 3 8 7" />
-    </svg>
-  );
-}
-function IconCheck({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M5 12l5 5L20 7" />
-    </svg>
-  );
-}
-function IconMessages({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-function IconGlobe({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
-    </svg>
-  );
-}
+const IconStar = ({ size }: { size?: number }) => <Icon size={size}><path d="M12 2l3 7 7 .5-5.5 4.5L18 21l-6-4-6 4 1.5-7L2 9.5 9 9z" /></Icon>;
+const IconCampaigns = ({ size }: { size?: number }) => (
+  <Icon size={size}>
+    <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" />
+  </Icon>
+);
+const IconUser = ({ size }: { size?: number }) => <Icon size={size}><circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 4-7 8-7s8 3 8 7" /></Icon>;
+const IconCheck = ({ size }: { size?: number }) => <Icon size={size}><path d="M5 12l5 5L20 7" /></Icon>;
+const IconMessages = ({ size }: { size?: number }) => <Icon size={size}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>;
+const IconGlobe = ({ size }: { size?: number }) => <Icon size={size}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></Icon>;
 
-function CheckIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
+const AUDIENCE_ICON: Record<Audience, ReactNode> = {
+  creator: <IconStar size={15} />,
+  business: <IconCampaigns size={15} />,
+};
 
-// ── Audience copy ────────────────────────────────────────────────────────────
+// ── Copy ─────────────────────────────────────────────────────────────────────
 
-const AUD = {
+const AUD: Record<Audience, { label: string; headline: string; sub: string }> = {
   creator: {
     label: "Creator",
-    eyebrow: "GET PAID TO POST WHAT YOU LOVE",
-    h: ["Scout: The Link Between", "Creators and", "Local Businesses."],
+    headline: "GET PAID TO POST WHAT YOU LOVE",
     sub: "Discover campaigns from restaurants, cafés, shops, local artisans, and other businesses looking for creators like you.",
-    primary: "Download the app",
-    secondary: "See how it works",
-    note: "Free for creators · iOS & Android",
   },
   business: {
     label: "Business",
-    eyebrow: "FIND THE VOICES YOUR CUSTOMERS TRUST",
-    h: ["Scout: The Link Between", "Creators and", "Local Businesses."],
+    headline: "FIND THE VOICES YOUR CUSTOMERS TRUST",
     sub: "Post opportunities, review applicants, and manage creator partnerships all in one place.",
-    primary: "Start a campaign",
-    secondary: "Tour the workspace",
-    note: "Free while you launch your first campaign · no card",
   },
 };
 
-// ── Audience switch ──────────────────────────────────────────────────────────
+// ── Audience switch (pure CSS thumb, no layout measuring) ────────────────────
 
 function AudienceSwitch({ value, onChange }: { value: Audience; onChange: (a: Audience) => void }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const creatorRef = useRef<HTMLButtonElement>(null);
-  const businessRef = useRef<HTMLButtonElement>(null);
-  const refs = { creator: creatorRef, business: businessRef };
-  const [thumb, setThumb] = useState({ left: 0, width: 0 });
-
-  const measure = useCallback(() => {
-    const el = refs[value].current;
-    const wrap = wrapRef.current;
-    if (el && wrap) {
-      const er = el.getBoundingClientRect();
-      const wr = wrap.getBoundingClientRect();
-      setThumb({ left: er.left - wr.left, width: er.width });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
-
-  useIsomorphicLayoutEffect(() => { measure(); }, [measure]);
-
-  useEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
-
   return (
-    <div className="aud-switch glass" ref={wrapRef} role="tablist" aria-label="Choose your audience">
-      <span className="aud-switch-thumb" style={{ left: thumb.left, width: thumb.width }} />
+    <div
+      role="tablist"
+      aria-label="Choose your audience"
+      className="relative inline-grid grid-cols-2 rounded-full border border-line bg-surface p-[5px]"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "absolute bottom-[5px] left-[5px] top-[5px] w-[calc(50%-5px)] rounded-full bg-fg transition-transform duration-300 ease-out",
+          value === "business" && "translate-x-full",
+        )}
+      />
       {(["creator", "business"] as Audience[]).map((k) => (
         <button
           key={k}
-          ref={refs[k]}
+          type="button"
           role="tab"
           aria-selected={value === k}
-          className={"aud-switch-btn scout-focus " + (value === k ? "active" : "")}
           onClick={() => onChange(k)}
+          className={cn(
+            "relative z-10 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold leading-none transition-colors sm:px-5",
+            value === k ? "text-on-fg" : "text-fg-muted hover:text-fg",
+          )}
         >
-          <span className="ic">
-            {k === "creator" ? <IconStar size={15} /> : <IconCampaigns size={15} />}
-          </span>
+          {AUDIENCE_ICON[k]}
           I&apos;m a {AUD[k].label}
         </button>
       ))}
@@ -157,455 +100,262 @@ function AudienceSwitch({ value, onChange }: { value: Audience; onChange: (a: Au
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 
-function Hero({ aud, setAud, onJoinWaitlist, theme }: { aud: Audience; setAud: (a: Audience) => void; onJoinWaitlist: (w: Audience) => void; theme: Theme }) {
+function Hero({ aud, setAud, onGetStarted }: { aud: Audience; setAud: (a: Audience) => void; onGetStarted: (w: Audience) => void }) {
   const a = AUD[aud];
-  const isLight = theme === "light";
-
-  const ghostBtnStyle = {
-    padding: "12px 28px",
-    fontSize: 15,
-    color: "rgba(255,255,255,0.85)",
-    border: "1px solid rgba(255,255,255,0.35)",
-  };
 
   return (
-    <section id="top" style={{
-      position: "relative",
-      minHeight: "100vh",
-      display: "flex",
-      alignItems: "center",
-      overflow: "hidden",
-      padding: "0",
-    }}>
-      {/* Hero background */}
-      <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
+    <section id="top" className="relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden">
+      <div className="absolute inset-0">
         <Image
           src={aud === "business" ? "/busimg.png" : "/creatorimg.png"}
-          alt="Hero"
+          alt=""
           fill
           sizes="100vw"
-          style={{ objectFit: "cover", objectPosition: "center top" }}
           priority
+          className="object-cover object-top"
         />
-        {/* Overlay for text readability — lighter in light mode */}
-        <div style={{
-          position: "absolute", inset: 0,
-          background: isLight
-            ? "rgba(10,4,24,0.55)"
-            : "rgba(10,4,24,0.65)",
-        }} />
+        <div className="absolute inset-0 bg-scrim/65" />
       </div>
 
-      {/* Left: text content */}
-      <div className="v2-container" style={{ position: "relative", zIndex: 5, paddingTop: 120, paddingBottom: 80 }}>
-        <div style={{ maxWidth: 520 }}>
-          <h1 style={{
-            fontSize: "clamp(36px, 6vw, 72px)",
-            fontWeight: 900,
-            lineHeight: 1.05,
-            letterSpacing: "-0.02em",
-            color: "#ffffff",
-            margin: "0 0 16px",
-            textTransform: "uppercase",
-          }} suppressHydrationWarning>
-            {a.eyebrow}
+      <Container className="relative py-16 sm:py-24">
+        <div className="max-w-[520px]">
+          <h1 className="mb-4 text-[clamp(36px,6vw,72px)] font-black uppercase leading-[1.05] tracking-[-0.02em] text-fg">
+            {a.headline}
           </h1>
-
-          <p style={{
-            fontSize: "clamp(15px, 1.8vw, 22px)",
-            fontWeight: 600,
-            color: "rgba(255,255,255,0.85)",
-            margin: "0 0 8px",
-          }}>
-            <span style={{ color: "#d097ed" }}>Scout:</span> the link between creators and businesses
+          <p className="mb-2 text-[clamp(15px,1.8vw,22px)] font-semibold text-fg/90">
+            <span className="text-brand-fg">Scout:</span> the link between creators and businesses
           </p>
+          <p className="mb-8 max-w-[440px] text-[clamp(15px,1.4vw,20px)] leading-relaxed text-fg-muted">{a.sub}</p>
 
-          <p style={{
-            fontSize: "clamp(15px, 1.4vw, 20px)",
-            color: "rgba(255,255,255,0.6)",
-            lineHeight: 1.6,
-            margin: "0 0 32px",
-            maxWidth: 440,
-          }}>
-            {a.sub}
-          </p>
-
-
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-            <button type="button"
-              className={"v2-btn " + (aud === "creator" ? "v2-btn-primary" : "v2-btn-ghost")}
-              onClick={() => setAud("creator")}
-              style={aud === "creator" ? { background: "#7c3aed", border: "none", padding: "12px 28px", fontSize: 15 } : ghostBtnStyle}>
-              <IconStar size={15} /> I&apos;m a Creator
-            </button>
-            <button type="button"
-              className={"v2-btn " + (aud === "business" ? "v2-btn-primary" : "v2-btn-ghost")}
-              onClick={() => setAud("business")}
-              style={aud === "business" ? { background: "#7c3aed", border: "none", padding: "12px 28px", fontSize: 15 } : ghostBtnStyle}>
-              <IconCampaigns size={15} /> I&apos;m a Business
-            </button>
+          <div className="mb-4 flex flex-wrap gap-3">
+            {(["creator", "business"] as Audience[]).map((k) => (
+              <Button
+                key={k}
+                size="lg"
+                variant={aud === k ? "brand" : "outline"}
+                aria-pressed={aud === k}
+                onClick={() => setAud(k)}
+              >
+                {AUDIENCE_ICON[k]} I&apos;m a {AUD[k].label}
+              </Button>
+            ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onJoinWaitlist(aud)}
-            style={{ background: "#ffffff", color: "#1a0533", fontWeight: 700, fontSize: 15, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8, padding: "14px 32px", borderRadius: 999, boxShadow: "0 4px 20px rgba(0,0,0,0.25)", marginBottom: 8, border: "none" }}>
+          <Button size="lg" className="px-8 shadow-pop" onClick={() => onGetStarted(aud)}>
             Join Scout
-          </button>
+          </Button>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
 
-// ── Marquee ──────────────────────────────────────────────────────────────────
+// ── Niche chips ──────────────────────────────────────────────────────────────
 
-function Marquee() {
-  const niches: [string, string][] = [
-    ["🍕", "Food & drink"], ["💪", "Fitness"], ["👗", "Fashion"], ["✨", "Beauty"],
-    ["🌿", "Wellness"], ["🏡", "Home"], ["📸", "Photography"], ["☕", "Café"],
-    ["🎨", "Art & craft"], ["🐱", "Pets"], ["💄", "Skincare"], ["🎵", "Music"],
-  ];
-  const types = [
-    "Paid campaigns", "Gifted collabs", "Recurring partnerships", "Product launches",
-    "Event coverage", "Brand ambassadors", "Store openings", "UGC opportunities",
-  ];
+const NICHES: [string, string][] = [
+  ["🍕", "Food & drink"], ["💪", "Fitness"], ["👗", "Fashion"], ["✨", "Beauty"],
+  ["🌿", "Wellness"], ["🏡", "Home"], ["📸", "Photography"], ["☕", "Café"],
+  ["🎨", "Art & craft"], ["🐱", "Pets"], ["💄", "Skincare"], ["🎵", "Music"],
+];
+const COLLAB_TYPES = [
+  "Paid campaigns", "Gifted collabs", "Recurring partnerships", "Product launches",
+  "Event coverage", "Brand ambassadors", "Store openings", "UGC opportunities",
+];
 
+function Niches() {
+  const chip = "inline-flex items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-[13px] font-medium";
   return (
-    <div className="v2-section" style={{ paddingTop: 40, paddingBottom: 40 }}>
-      <p className="v2-eyebrow-mono" style={{ textAlign: "center", display: "block", marginBottom: 22 }}>ONE MARKETPLACE · EVERY NICHE</p>
-      <div className="v2-marquee-wrap">
-        <div className="v2-marquee">
-          {niches.map(([e, l], i) => (
-            <span key={i} className="v2-chip"><span className="e">{e}</span>{l}</span>
+    <section className="py-10">
+      <p className="eyebrow mb-6 text-center">One marketplace · every niche</p>
+      <Container className="flex flex-col gap-4">
+        <ul className="flex flex-wrap justify-center gap-3" aria-label="Niches">
+          {NICHES.map(([emoji, label]) => (
+            <li key={label} className={cn(chip, "border-line bg-surface text-fg-muted")}>
+              <span aria-hidden className="text-sm">{emoji}</span>
+              {label}
+            </li>
           ))}
-        </div>
-      </div>
-      <div className="v2-marquee-wrap" style={{ marginTop: 14 }}>
-        <div className="v2-marquee">
-          {types.map((l, i) => (
-            <span key={i} className="v2-chip v2-chip-cyan">{l}</span>
+        </ul>
+        <ul className="flex flex-wrap justify-center gap-3" aria-label="Collaboration types">
+          {COLLAB_TYPES.map((label) => (
+            <li key={label} className={cn(chip, "border-accent/25 bg-accent/5 text-accent")}>{label}</li>
           ))}
-        </div>
-      </div>
-    </div>
+        </ul>
+      </Container>
+    </section>
   );
 }
 
-// ── Signal strip ─────────────────────────────────────────────────────────────
+// ── Why Scout ────────────────────────────────────────────────────────────────
 
-function Signals() {
-  const signals = [
-    { icon: <IconCheck size={16} />, title: "Clear briefs", text: "Compensation, deadline, deliverables, and brand fit are visible before anyone commits." },
-    { icon: <IconUser size={16} />, title: "Micro-first", text: "Scout is built around creators with specific audiences, not inflated reach." },
-    { icon: <IconMessages size={16} />, title: "Live threads", text: "Every match opens a campaign-specific conversation across web and mobile." },
-    { icon: <IconGlobe size={16} />, title: "Local context", text: "City, niche, and availability stay part of the match instead of getting lost in DMs." },
-  ];
-
-  return (
-    <div className="v2-container v2-reveal">
-      <div className="v2-signals" aria-label="Scout product highlights">
-        {signals.map((signal) => (
-          <div className="v2-signal" key={signal.title}>
-            <span className="v2-signal-ic">{signal.icon}</span>
-            <div>
-              <h2>{signal.title}</h2>
-              <p>{signal.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Why Scout (bento) ────────────────────────────────────────────────────────
+const REASONS = [
+  { icon: <IconUser size={18} />, title: "Matched on fit", text: "Creators and businesses are matched based on niche, location, audience, and goals, not just follower count." },
+  { icon: <IconCheck size={18} />, title: "Clarity from the start", text: "Campaign details, deliverables, compensation, and timelines are visible up front." },
+  { icon: <IconMessages size={18} />, title: "One place for every conversation", text: "Manage applications, messages, and collaborations in a single workspace." },
+  { icon: <IconGlobe size={18} />, title: "Built for local connections", text: "Scout makes it easy for creators and businesses in the same community to discover and work with each other." },
+];
 
 function WhyScout() {
   return (
-    <section id="why" className="v2-section">
-      <div className="v2-container">
-        <div className="v2-section-head v2-reveal">
-          <h2 className="v2-h2">WHY SCOUT?</h2>
-          <p className="v2-sub">We help creators discover relevant opportunities and help businesses find creators who match their brand.</p>
+    <section id="why" className="scroll-mt-20 py-16 sm:py-24">
+      <Container>
+        <SectionHeading title="Why Scout?">
+          We help creators discover relevant opportunities and help businesses find creators who match their brand.
+        </SectionHeading>
+        <div className="grid gap-4 md:grid-cols-2">
+          {REASONS.map((reason) => (
+            <Card key={reason.title} padding="md" radius="card" className="flex flex-col gap-3 transition-colors hover:border-accent/30">
+              <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] border border-line bg-tile text-fg">{reason.icon}</span>
+              <h3 className="m-0 text-[17px] font-semibold tracking-[-0.01em] text-fg">{reason.title}</h3>
+              <p className="m-0 text-[13.5px] leading-relaxed text-fg-muted">{reason.text}</p>
+            </Card>
+          ))}
         </div>
-
-        <div className="v2-bento v2-reveal">
-          <div className="v2-bento-card c3">
-            <div className="v2-bento-ic"><IconUser size={18} /></div>
-            <h3>Matched on fit</h3>
-            <p>Creators and businesses are matched based on niche, location, audience, and goals, not just follower count.</p>
-          </div>
-          <div className="v2-bento-card c3">
-            <div className="v2-bento-ic"><IconCheck size={18} /></div>
-            <h3>Clarity from the start</h3>
-            <p>Campaign details, deliverables, compensation, and timelines are visible up front.</p>
-          </div>
-          <div className="v2-bento-card c3">
-            <div className="v2-bento-ic"><IconMessages size={18} /></div>
-            <h3>One place for every conversation</h3>
-            <p>Manage applications, messages, and collaborations in a single workspace.</p>
-          </div>
-          <div className="v2-bento-card c3">
-            <div className="v2-bento-ic"><IconGlobe size={18} /></div>
-            <h3>Built for local connections</h3>
-            <p>Scout makes it easy for creators and businesses in the same community to discover and work with each other.</p>
-          </div>
-        </div>
-      </div>
+      </Container>
     </section>
   );
 }
 
-// ── Showcase ─────────────────────────────────────────────────────────────────
+// ── How it works ─────────────────────────────────────────────────────────────
 
-type ShowcaseItem = {
-  tag: string;
-  h: string;
-  body: string;
-  bullets: string[];
-  art: () => React.ReactNode;
-  reverse: boolean;
-};
+type ShowcaseItem = { tag: string; h: string; bullets: string[]; art: () => ReactNode };
 
 const SHOWCASE: Record<Audience, ShowcaseItem[]> = {
   creator: [
     {
       tag: "01 — DISCOVER",
       h: "Discover opportunities tailored to you",
-      body: "",
       bullets: ["Download the Scout app", "Build your creator profile", "Browse campaigns ranked by fit"],
       art: () => <MockupPhoneDiscover />,
-      reverse: false,
     },
     {
       tag: "02 — COLLABORATE",
       h: "Collaborate with businesses that want to work with you",
-      body: "",
       bullets: ["Show interest in a campaign", "Chat with interested businesses", "Agree on deliverables and timelines"],
       art: () => <MockupPhoneChat />,
-      reverse: false,
     },
     {
       tag: "03 — GROW",
       h: "Build your reputation and grow your network",
-      body: "",
       bullets: ["Track your earnings and active campaigns", "Showcase your completed collaborations on your portfolio", "Establish credibility with future collaborators and build long-lasting business partnerships"],
       art: () => <MockupPhoneProfile />,
-      reverse: false,
     },
   ],
   business: [
     {
       tag: "01 — LAUNCH",
       h: "Launch a campaign on our website in minutes",
-      body: "",
       bullets: ["Set the your goals, compensation type + details, and deliverables", "Outline the type of content and creator that fits your campaign", "Publish your campaign"],
       art: () => <WindowFrame title="scout.app/matches"><MockupMatches /></WindowFrame>,
-      reverse: false,
     },
     {
       tag: "02 — CONNECT",
       h: "Connect with the right creators for your campaign",
-      body: "",
       bullets: ["Browse interested creators ranked by fit", "Review and compare creator profiles, content, and past collaborations", "Message creators that fit your goals and brand"],
       art: () => <WindowFrame title="scout.app/campaigns/spring-drop"><MockupReview /></WindowFrame>,
-      reverse: true,
     },
     {
       tag: "03 — TRACK",
       h: "Track and stay on top of every campaign",
-      body: "",
       bullets: ["Track active campaigns and all creator applications", "Monitor progress, deliverables, and deadlines", "Ensure campaigns stay on track from start to finish", "Build long-lasting creator partnerships"],
       art: () => <WindowFrame title="scout.app/dashboard"><MockupDashboard /></WindowFrame>,
-      reverse: false,
     },
   ],
 };
 
 function Showcase({ aud, setAud }: { aud: Audience; setAud: (a: Audience) => void }) {
   const items = SHOWCASE[aud];
-  const isCreator = aud === "creator";
-  const [step, setStep] = useState(0);
-
-  useEffect(() => { setStep(0); }, [aud]);
-
-  const it = items[step];
+  // Step is remembered per audience so switching audience starts at step 1.
+  const [stepByAudience, setStepByAudience] = useState<Record<Audience, number>>({ creator: 0, business: 0 });
+  const step = stepByAudience[aud];
+  const item = items[step];
 
   return (
-    <section id="showcase" className="v2-section" style={{ paddingTop: 56, scrollMarginTop: 48 }}>
-      <div className="v2-container">
-        <div className="v2-section-head v2-reveal">
-          <h2 className="v2-h2">HOW IT WORKS</h2>
-          <p className="v2-sub">
-            {isCreator ? (
-              <><strong>The creator app.</strong> Everything you need, in your pocket.</>
-            ) : (
-              <><strong>The business workspace.</strong> Everything you need, on the big screen.</>
-            )}
-          </p>
-          <div style={{ marginTop: 26, display: "flex", justifyContent: "center" }}>
-            <AudienceSwitch value={aud} onChange={setAud} />
-          </div>
+    <section id="showcase" className="scroll-mt-20 pb-16 pt-14 sm:pb-24">
+      <Container>
+        <SectionHeading title="How it works">
+          {aud === "creator" ? (
+            <><strong className="text-fg">The creator app.</strong> Everything you need, in your pocket.</>
+          ) : (
+            <><strong className="text-fg">The business workspace.</strong> Everything you need, on the big screen.</>
+          )}
+        </SectionHeading>
+
+        <div className="-mt-4 mb-8 flex justify-center">
+          <AudienceSwitch value={aud} onChange={setAud} />
         </div>
 
-        {/* Step tabs */}
-        <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 40 }}>
-          {items.map((item, i) => (
+        <div className="mb-8 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Steps">
+          {items.map((it, i) => (
             <button
-              key={i}
+              key={it.tag}
               type="button"
-              onClick={() => setStep(i)}
-              style={{
-                padding: "9px 22px",
-                borderRadius: 999,
-                border: "1px solid",
-                borderColor: step === i ? "rgba(124,58,237,0.7)" : "var(--color-divider)",
-                background: step === i ? "rgba(124,58,237,0.18)" : "transparent",
-                color: step === i ? "#ffffff" : "var(--color-text-muted)",
-                fontFamily: "var(--font-mono, monospace)",
-                fontSize: 12,
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                cursor: "pointer",
-                transition: "all 180ms ease",
-              }}
+              role="tab"
+              aria-selected={step === i}
+              onClick={() => setStepByAudience((prev) => ({ ...prev, [aud]: i }))}
+              className={cn(
+                "rounded-full border px-5 py-2.5 font-mono text-xs font-semibold tracking-[0.04em] transition-colors",
+                step === i ? "border-brand/70 bg-brand/20 text-fg" : "border-line text-fg-muted hover:border-line-strong hover:text-fg",
+              )}
             >
-              {item.tag}
+              {it.tag}
             </button>
           ))}
         </div>
 
-        {/* Active step panel */}
-        <div key={aud + "-" + step} className="v2-showcase" style={{ padding: "40px 0", animation: "showcase-in 400ms cubic-bezier(0.16,1,0.3,1) both" }}>
+        <div key={`${aud}-${step}`} className="scout-fade-up grid items-center gap-10 py-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:py-10" role="tabpanel">
           <div>
-            <h2 className="v2-h2" style={{ fontSize: "clamp(24px,3vw,36px)" }}>{it.h}</h2>
-            {it.body && <p className="v2-sub" style={{ marginLeft: 0 }}>{it.body}</p>}
-            <ol style={{ margin: "20px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 12 }}>
-              {it.bullets.map((b, j) => (
-                <li key={j} style={{ display: "flex", alignItems: "baseline", gap: 12, fontSize: "clamp(15px,1.5vw,19px)", lineHeight: 1.55, color: "var(--color-text-muted)" }}>
-                  <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "#7c3aed", flexShrink: 0 }}>{j + 1}.</span>
-                  {b}
+            <h3 className="m-0 text-balance text-[clamp(24px,3vw,36px)] font-bold leading-[1.1] tracking-[-0.02em] text-fg">{item.h}</h3>
+            <ol className="mt-5 grid list-none gap-3 p-0">
+              {item.bullets.map((bullet, j) => (
+                <li key={bullet} className="flex items-baseline gap-3 text-[clamp(15px,1.5vw,19px)] leading-relaxed text-fg-muted">
+                  <span className="shrink-0 font-bold tabular-nums text-brand-fg">{j + 1}.</span>
+                  {bullet}
                 </li>
               ))}
             </ol>
           </div>
-          <div className="v2-showcase-art" style={{ display: "flex", justifyContent: "center" }}>
-            {it.art()}
-          </div>
+          <div className="flex min-w-0 justify-center">{item.art()}</div>
         </div>
-      </div>
+      </Container>
     </section>
   );
 }
 
-// ── Reveal on scroll ──────────────────────────────────────────────────────────
-
-function useReveal(refreshKey: unknown) {
-  useEffect(() => {
-    document.documentElement.classList.add("v2-js");
-    const els = document.querySelectorAll<HTMLElement>(".v2-reveal");
-    const shouldRevealNow = (el: HTMLElement) => {
-      const rect = el.getBoundingClientRect();
-      return rect.top < window.innerHeight * 0.92 && rect.bottom > 0;
-    };
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { threshold: 0.1, rootMargin: "0px 0px -6% 0px" });
-    els.forEach((el) => {
-      if (el.classList.contains("in") || shouldRevealNow(el)) {
-        el.classList.add("in");
-        return;
-      }
-
-      io.observe(el);
-    });
-    const t = setTimeout(() => els.forEach((el) => el.classList.add("in")), 2200);
-    return () => { io.disconnect(); clearTimeout(t); };
-  }, [refreshKey]);
-}
-
-// ── Main component ────────────────────────────────────────────────────────────
-
-function getInitialAudience(): Audience {
-  if (typeof window === "undefined") return "creator";
-  const cookieValue = document.cookie
-    .split("; ")
-    .find((part) => part.startsWith(`${audienceCookieName}=`))
-    ?.split("=")[1];
-  if (isAudience(cookieValue)) return cookieValue;
-
-  const saved = localStorage.getItem("scout-audience");
-  const storedAudience = saved ?? undefined;
-  return isAudience(storedAudience) ? storedAudience : "creator";
-}
+// ── Page ─────────────────────────────────────────────────────────────────────
 
 export function LandingPageV2() {
   const router = useRouter();
+  const storedAudience = useStoredAudience("creator");
+  const [chosenAudience, setChosenAudience] = useState<Audience | null>(null);
+  const aud = chosenAudience ?? storedAudience;
 
-  // Always start with SSR-safe defaults so server and client render the same HTML
-  const [aud, setAud] = useState<Audience>("creator");
-  const [theme, setTheme] = useState<Theme>("dark");
+  function setAud(next: Audience) {
+    setChosenAudience(next);
+    storeAudience(next);
+  }
 
-  // After mount, sync to stored audience and theme (client-only)
-  useEffect(() => {
-    const storedAud = getInitialAudience();
-    setAud(storedAud);
-    setTheme(getInitialTheme());
-  }, []);
-
-  // Persist audience to localStorage when it changes
-  useEffect(() => {
-    localStorage.setItem("scout-audience", aud);
-    document.cookie = getAudienceCookieValue(aud);
-  }, [aud]);
-
-  // Persist theme and apply to DOM when it changes
-  useEffect(() => {
-    localStorage.setItem("scout-theme", theme);
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    document.documentElement.classList.toggle("light", theme === "light");
-    setFavicon(theme);
-  }, [theme]);
-
-  // Mouse-follow spotlight
-  useEffect(() => {
-    function onMove(e: PointerEvent) {
-      document.documentElement.style.setProperty("--mx", e.clientX + "px");
-      document.documentElement.style.setProperty("--my", e.clientY + "px");
-    }
-    window.addEventListener("pointermove", onMove);
-    return () => window.removeEventListener("pointermove", onMove);
-  }, []);
-
-  useReveal(aud);
-
-  function onJoinWaitlist(which: Audience) {
-    localStorage.setItem("scout-audience", which);
-    document.cookie = getAudienceCookieValue(which);
-    router.push(`/waitlist?role=${which}`);
+  function onGetStarted(which: Audience) {
+    storeAudience(which);
+    router.push(getStartedHref(which));
   }
 
   return (
     <>
-      <BgStack />
-      <div className="v2-spotlight" aria-hidden="true" />
-      <div id="top" suppressHydrationWarning>
-        <Nav aud={aud} theme={theme} setTheme={setTheme} onJoinWaitlist={onJoinWaitlist} />
-        <Hero aud={aud} setAud={setAud} onJoinWaitlist={onJoinWaitlist} theme={theme} />
-        <Marquee />
+      <Nav aud={aud} onGetStarted={onGetStarted} />
+      <main>
+        <Hero aud={aud} setAud={setAud} onGetStarted={onGetStarted} />
+        <Niches />
         <WhyScout />
         <Showcase aud={aud} setAud={setAud} />
-        <Footer theme={theme} onJoinWaitlist={onJoinWaitlist} onShowHowItWorks={(which) => {
-            setAud(which);
-            const el = document.getElementById("showcase");
-            if (!el) return;
-            const nav = document.querySelector<HTMLElement>(".v2-nav");
-            const navOffset = nav ? nav.getBoundingClientRect().height + 16 : 72;
-            const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navOffset);
-            window.scrollTo({ top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-          }} />
-      </div>
+      </main>
+      <Footer
+        onGetStarted={onGetStarted}
+        onShowHowItWorks={(which) => {
+          setAud(which);
+          requestAnimationFrame(() => scrollToElement("showcase"));
+        }}
+      />
     </>
   );
 }

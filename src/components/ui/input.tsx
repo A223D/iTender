@@ -9,7 +9,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, type,
     <input
       type={type}
       className={cn(
-        "input-recessed flex w-full px-4 py-2.5 text-sm",
+        "field flex w-full px-4 py-2.5 text-base sm:text-sm",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

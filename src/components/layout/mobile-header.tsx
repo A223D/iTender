@@ -17,32 +17,32 @@ export function MobileHeader({
   activePath: string;
 }) {
   return (
-    <header className="glass flex items-center justify-between rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-white/10 px-4 py-3 lg:hidden">
+    <header className="surface flex items-center justify-between rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-line px-4 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))] lg:hidden">
       {/* Brand identity */}
       <div className="flex items-center gap-2.5">
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="Brand logo" className="h-8 w-8 rounded-xl object-cover" />
         ) : (
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl glass text-xs font-bold text-[var(--color-text)]">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl surface text-xs font-bold text-fg">
             {brandInitial}
           </div>
         )}
-        <p className="text-sm font-bold text-[var(--color-text)]">{brandName}</p>
+        <p className="text-sm font-bold text-fg">{brandName}</p>
       </div>
 
       {/* Action icons */}
       <div className="flex items-center gap-1">
         <Link
           href="/matches"
-          className="relative flex h-8 w-8 items-center justify-center rounded-xl text-[var(--color-text-muted)] transition hover:bg-white/[0.06] hover:text-[var(--color-text)]"
+          className="relative flex h-11 w-11 items-center justify-center rounded-xl text-fg-muted transition hover:bg-tile hover:text-fg"
           aria-label="Messages"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
           {totalUnread > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--color-text)] text-[9px] font-bold text-[var(--color-on-text)]">
+            <span className="absolute right-1 top-1 flex h-4 min-w-4 px-0.5 items-center justify-center rounded-full bg-fg text-[9px] font-bold text-on-fg">
               {totalUnread > UNREAD_BADGE_MAX ? `${UNREAD_BADGE_MAX}+` : totalUnread}
             </span>
           ) : null}
@@ -51,7 +51,7 @@ export function MobileHeader({
         {activePath !== "/settings" ? (
           <Link
             href="/settings"
-            className="flex h-8 w-8 items-center justify-center rounded-xl text-[var(--color-text-muted)] transition hover:bg-white/[0.06] hover:text-[var(--color-text)]"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-fg-muted transition hover:bg-tile hover:text-fg"
             aria-label="Settings"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

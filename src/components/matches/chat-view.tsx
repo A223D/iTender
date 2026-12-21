@@ -23,20 +23,14 @@ function MessageBubble({ msg, isMe }: { msg: ChatMessage; isMe: boolean }) {
         onClick={() => setShowTime((v) => !v)}
         className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-left text-sm leading-relaxed focus:outline-none transition-opacity ${
           isMe
-            ? "rounded-br-sm text-[var(--color-on-text)]"
-            : "rounded-bl-sm border border-white/[0.10] text-[var(--color-text)]"
-        } ${msg.id.startsWith("temp-") ? "opacity-40" : ""}`}
-        style={{
-          background: isMe
-            ? "var(--color-bubble-me)"
-            : "var(--color-bubble-them)",
-          backdropFilter: isMe ? "none" : "blur(12px)",
-        }}
+            ? "rounded-br-sm text-on-fg"
+            : "rounded-bl-sm border border-line text-fg"
+        } ${isMe ? "bg-fg" : "bg-tile"} ${msg.id.startsWith("temp-") ? "opacity-40" : ""}`}
       >
         {msg.content}
       </button>
       {showTime ? (
-        <p className="mt-1 px-1 text-[10px] text-[var(--color-text-hint)]">{time}</p>
+        <p className="mt-1 px-1 text-[10px] text-fg-subtle">{time}</p>
       ) : null}
     </div>
   );
@@ -48,7 +42,7 @@ function CampaignBrief({ match }: { match: ChatMatch }) {
   if (!camp) return null;
 
   return (
-    <div className="border-b border-white/[0.08] glass rounded-none border-t-0 border-l-0 border-r-0">
+    <div className="border-b border-line surface rounded-none border-t-0 border-l-0 border-r-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -56,7 +50,7 @@ function CampaignBrief({ match }: { match: ChatMatch }) {
       >
         <div className="flex items-center gap-2">
           <span className="text-xs">📣</span>
-          <span className="text-xs font-semibold text-[var(--color-text-muted)] truncate max-w-[200px]">
+          <span className="text-xs font-semibold text-fg-muted truncate max-w-[200px]">
             {camp.title ?? "Campaign brief"}
           </span>
         </div>
@@ -69,19 +63,19 @@ function CampaignBrief({ match }: { match: ChatMatch }) {
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`shrink-0 text-[var(--color-text-hint)] transition-transform ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 text-fg-subtle transition-transform ${open ? "rotate-180" : ""}`}
         >
           <path d="M2 4l4 4 4-4" />
         </svg>
       </button>
 
       {open ? (
-        <div className="border-t border-white/[0.08] px-4 pb-3 pt-2">
+        <div className="border-t border-line px-4 pb-3 pt-2">
           {camp.description ? (
-            <p className="text-xs leading-relaxed text-[var(--color-text-muted)] line-clamp-3">{camp.description}</p>
+            <p className="text-xs leading-relaxed text-fg-muted line-clamp-3">{camp.description}</p>
           ) : null}
           {camp.compensation_type ? (
-            <p className="mt-1.5 text-xs font-semibold text-[var(--color-accent-fg)]">
+            <p className="mt-1.5 text-xs font-semibold text-brand-fg">
               {COMP_LABELS[camp.compensation_type] ?? camp.compensation_type}
               {camp.compensation_details ? ` · ${camp.compensation_details}` : ""}
             </p>
@@ -213,10 +207,10 @@ export function ChatView({
     <div className="flex h-full flex-col">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <header className="glass flex items-center gap-3 rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-white/[0.08] px-4 py-3">
+      <header className="surface flex items-center gap-3 rounded-none border-t-0 border-l-0 border-r-0 border-b border-b-line px-4 py-3">
         <Link
           href="/matches"
-          className="flex items-center gap-1 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)] lg:hidden"
+          className="flex items-center gap-1 text-sm text-fg-muted transition hover:text-fg lg:hidden"
           aria-label="Back to messages"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -235,8 +229,8 @@ export function ChatView({
             size="sm"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-[var(--color-text)]">{match.creator?.name ?? "Creator"}</p>
-            <p className="flex items-center gap-1 text-xs text-[var(--color-text-hint)]">
+            <p className="truncate text-sm font-semibold text-fg">{match.creator?.name ?? "Creator"}</p>
+            <p className="flex items-center gap-1 text-xs text-fg-subtle">
               View profile
               <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M2 10L10 2M10 2H5M10 2V7" />
@@ -260,9 +254,9 @@ export function ChatView({
       </div>
 
       {/* ── Input bar ──────────────────────────────────────────────────── */}
-      <div className="glass rounded-none border-t border-t-white/[0.08] border-b-0 border-l-0 border-r-0 px-4 pb-4 pt-3">
+      <div className="surface rounded-none border-t border-t-line border-b-0 border-l-0 border-r-0 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
         {sendError ? (
-          <p className="mb-2 text-center text-xs text-error">{sendError}</p>
+          <p className="mb-2 text-center text-xs text-danger">{sendError}</p>
         ) : null}
         <div className="flex items-end gap-2">
           <textarea
@@ -272,7 +266,7 @@ export function ChatView({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Message…"
-            className="input-recessed flex-1 resize-none text-sm"
+            className="field flex-1 resize-none text-sm"
             style={{ maxHeight: 96 }}
           />
           <button
@@ -280,7 +274,7 @@ export function ChatView({
             onClick={handleSend}
             disabled={!input.trim() || sending}
             aria-label="Send"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-text)] text-[var(--color-on-text)] transition hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fg text-on-fg transition hover:opacity-80 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
           >
             {sending ? (
               <Spinner className="h-4 w-4" />
@@ -291,9 +285,9 @@ export function ChatView({
             )}
           </button>
         </div>
-        <div className="mt-2 hidden items-center gap-3 font-mono text-[10px] text-[var(--color-text-hint)] sm:flex">
-          <span><kbd className="rounded px-1.5 py-0.5" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>Enter</kbd> send</span>
-          <span><kbd className="rounded px-1.5 py-0.5" style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>Shift+Enter</kbd> newline</span>
+        <div className="mt-2 hidden items-center gap-3 font-mono text-[10px] text-fg-subtle sm:flex">
+          <span><kbd className="kbd">Enter</kbd> send</span>
+          <span><kbd className="kbd">Shift+Enter</kbd> newline</span>
         </div>
       </div>
 

@@ -22,10 +22,10 @@ export function HomeAudienceSwitcher({ initialAudience }: HomeAudienceSwitcherPr
 
   return (
     <div className="flex items-center gap-3">
-      <span className="hidden text-xs font-semibold uppercase tracking-[0.18em] text-[#888888] md:inline">
+      <span className="hidden text-xs font-semibold uppercase tracking-[0.18em] text-fg-subtle md:inline">
         View as
       </span>
-      <div className="inline-flex rounded-full border border-[#D0DAD0] bg-white/80 p-1 shadow-[0_2px_10px_rgba(28,28,28,0.05)]">
+      <div className="inline-flex rounded-full border border-line bg-surface p-1">
         {options.map((option) => {
           const isActive = selectedAudience === option;
 
@@ -35,7 +35,7 @@ export function HomeAudienceSwitcher({ initialAudience }: HomeAudienceSwitcherPr
               type="button"
               onClick={() => handleSelect(option)}
               className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize transition ${
-                isActive ? "bg-[#455C3E] text-white" : "text-[#666666] hover:text-[#333333]"
+                isActive ? "bg-fg text-on-fg" : "text-fg-muted hover:text-fg"
               }`}
             >
               {option}

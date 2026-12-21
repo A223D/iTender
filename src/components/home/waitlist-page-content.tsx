@@ -1,92 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
-import { BgStack } from "@/components/ui/bg-stack";
-import { audienceCookieName, getAudienceCookieValue, isAudience, type Audience } from "@/lib/audience";
+import type { Audience } from "@/lib/audience";
+import { getStartedHref, launchConfig } from "@/lib/launch";
 import {
   Nav,
   Footer,
   WaitlistSection,
   getWaitlistRole,
-  getInitialTheme,
-  setFavicon,
+  scrollToElement,
   WAITLIST_FORM_ID,
-  type Theme,
   type WaitlistRole,
 } from "@/components/home/landing-shared";
-
-function getStoredAudience(): Audience {
-  if (typeof window === "undefined") return "creator";
-  const cookieValue = document.cookie
-    .split("; ")
-    .find((part) => part.startsWith(`${audienceCookieName}=`))
-    ?.split("=")[1];
-  if (isAudience(cookieValue)) return cookieValue;
-
-  const saved = localStorage.getItem("scout-audience") ?? undefined;
-  return isAudience(saved) ? saved : "creator";
-}
-
-function scrollToWaitlistForm() {
-  const form = document.getElementById(WAITLIST_FORM_ID);
-  if (!form) return;
-  const nav = document.querySelector<HTMLElement>(".v2-nav");
-  const navOffset = nav ? nav.getBoundingClientRect().height + 16 : 72;
-  const top = Math.max(0, form.getBoundingClientRect().top + window.scrollY - navOffset);
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
-}
+import { storeAudience, useStoredAudience } from "@/components/home/use-stored-audience";
 
 export function WaitlistPageContent({ initialAudience }: { initialAudience?: Audience }) {
-  const [aud, setAud] = useState<Audience>(initialAudience ?? "creator");
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [waitlistRole, setWaitlistRole] = useState<WaitlistRole>(getWaitlistRole(initialAudience ?? "creator"));
+  const router = useRouter();
+  // When the business app is open this page only collects creators.
+  const creatorsOnly = launchConfig.appOpen;
+  // A ?role= in the URL wins; otherwise use the visitor's saved audience.
+  const storedAudience = useStoredAudience("creator");
+  const [chosenAudience, setChosenAudience] = useState<Audience | null>(initialAudience ?? null);
+  const aud = chosenAudience ?? storedAudience;
 
-  // After mount, sync to stored audience/theme when no role was requested via URL (client-only)
-  useEffect(() => {
-    if (!initialAudience) {
-      const storedAud = getStoredAudience();
-      setAud(storedAud);
-      setWaitlistRole(getWaitlistRole(storedAud));
+  // The form's role follows the audience until the visitor picks one in the form.
+  const [roleOverride, setRoleOverride] = useState<WaitlistRole | null>(null);
+  const waitlistRole = roleOverride ?? getWaitlistRole(aud);
+
+  function onGetStarted(which: Audience) {
+    const destination = getStartedHref(which);
+    if (!destination.startsWith("/waitlist")) {
+      storeAudience(which);
+      router.push(destination);
+      return;
     }
-    setTheme(getInitialTheme());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    localStorage.setItem("scout-theme", theme);
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    document.documentElement.classList.toggle("light", theme === "light");
-    setFavicon(theme);
-  }, [theme]);
-
-  function onJoinWaitlist(which: Audience) {
-    setAud(which);
-    setWaitlistRole(getWaitlistRole(which));
-    localStorage.setItem("scout-audience", which);
-    document.cookie = getAudienceCookieValue(which);
-    window.requestAnimationFrame(() => window.requestAnimationFrame(scrollToWaitlistForm));
+    setChosenAudience(which);
+    setRoleOverride(null);
+    storeAudience(which);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => scrollToElement(WAITLIST_FORM_ID)));
   }
 
   return (
     <>
-      <BgStack />
-      <Nav
-        aud={aud}
-        theme={theme}
-        setTheme={setTheme}
-        onJoinWaitlist={onJoinWaitlist}
-        homeHref="/"
-        sectionPrefix="/"
-      />
-      <WaitlistSection selectedRole={waitlistRole} onRoleChange={setWaitlistRole} />
+      <Nav aud={aud} onGetStarted={onGetStarted} homeHref="/" sectionPrefix="/" />
+      <main>
+        <WaitlistSection selectedRole={waitlistRole} onRoleChange={setRoleOverride} creatorsOnly={creatorsOnly} />
+      </main>
       <Footer
-        theme={theme}
-        onJoinWaitlist={onJoinWaitlist}
+        onGetStarted={onGetStarted}
         onShowHowItWorks={(which) => {
-          localStorage.setItem("scout-audience", which);
-          document.cookie = getAudienceCookieValue(which);
+          storeAudience(which);
           window.location.href = "/#showcase";
         }}
         homeHref="/"

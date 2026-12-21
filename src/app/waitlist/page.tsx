@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { isAudience, type Audience } from "@/lib/audience";
+import { BUSINESS_SIGN_IN_PATH, launchConfig } from "@/lib/launch";
 import { publicPageMetadata } from "@/lib/seo";
 import { WaitlistPageContent } from "@/components/home/waitlist-page-content";
 
@@ -18,6 +20,11 @@ export default async function WaitlistPage({
 }) {
   const { role } = await searchParams;
   const initialAudience: Audience | undefined = isAudience(role) ? role : undefined;
+
+  // Businesses don't need the waitlist once the app is open.
+  if (launchConfig.appOpen && initialAudience === "business") {
+    redirect(BUSINESS_SIGN_IN_PATH);
+  }
 
   return <WaitlistPageContent initialAudience={initialAudience} />;
 }

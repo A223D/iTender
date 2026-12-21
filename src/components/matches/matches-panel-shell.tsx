@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
-import { BgStack } from "@/components/ui/bg-stack";
 import { MatchesList, type MatchGroup } from "./matches-list";
 import { UnreadBadge } from "@/components/ui/unread-badge";
 
@@ -57,12 +56,12 @@ function CampaignsPane({
   const totalThreads = groups.reduce((s, g) => s + g.matches.length, 0);
 
   return (
-    <aside className="glass hidden lg:flex shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-white/[0.08]" style={{ width: 248 }}>
+    <aside className="surface hidden lg:flex shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-line w-[248px]">
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3.5">
         <Link
           href="/dashboard"
-          className="flex items-center gap-1 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)]"
+          className="flex items-center gap-1 text-sm text-fg-muted transition hover:text-fg"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 11L5 7l4-4" />
@@ -78,7 +77,7 @@ function CampaignsPane({
           <svg
             width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-hint)]"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-subtle"
           >
             <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
           </svg>
@@ -86,7 +85,7 @@ function CampaignsPane({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search campaigns"
-            className="input-recessed w-full rounded-xl py-1.5 pl-7 pr-3 text-xs"
+            className="field w-full rounded-xl py-1.5 pl-7 pr-3 text-xs"
           />
         </div>
       </div>
@@ -99,19 +98,19 @@ function CampaignsPane({
           onClick={() => setActiveCampaignId(null)}
           className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
             activeCampaignId === null
-              ? "bg-white/[0.12] border border-white/[0.14]"
-              : "border border-transparent hover:bg-white/[0.06]"
+              ? "bg-white/[0.12] border border-line"
+              : "border border-transparent hover:bg-tile"
           }`}
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.06]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-tile">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 12h-6l-2 3h-4l-2-3H2" />
               <path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" />
             </svg>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-[var(--color-text)]">All conversations</p>
-            <p className="font-mono text-[10px] text-[var(--color-text-hint)]">
+            <p className="truncate text-xs font-semibold text-fg">All conversations</p>
+            <p className="font-mono text-[10px] text-fg-subtle">
               {totalThreads} thread{totalThreads !== 1 ? "s" : ""}
             </p>
           </div>
@@ -119,7 +118,7 @@ function CampaignsPane({
         </button>
 
         {filtered.length > 0 ? (
-          <p className="px-3 pb-1 pt-3 font-mono text-[10px] uppercase tracking-widest text-[var(--color-text-hint)]">
+          <p className="px-3 pb-1 pt-3 font-mono text-[10px] uppercase tracking-widest text-fg-subtle">
             Campaigns
           </p>
         ) : null}
@@ -134,18 +133,18 @@ function CampaignsPane({
               onClick={() => setActiveCampaignId(g.campaign.id)}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition ${
                 isActive
-                  ? "bg-white/[0.12] border border-white/[0.14]"
-                  : "border border-transparent hover:bg-white/[0.06]"
+                  ? "bg-white/[0.12] border border-line"
+                  : "border border-transparent hover:bg-tile"
               }`}
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.06] text-xs font-bold text-[var(--color-text-muted)]">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-tile text-xs font-bold text-fg-muted">
                 {(g.campaign.title ?? "C")[0].toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-[var(--color-text)]">
+                <p className="truncate text-xs font-semibold text-fg">
                   {g.campaign.title ?? "Untitled Campaign"}
                 </p>
-                <p className="font-mono text-[10px] text-[var(--color-text-hint)]">
+                <p className="font-mono text-[10px] text-fg-subtle">
                   {g.matches.length} thread{g.matches.length !== 1 ? "s" : ""}
                 </p>
               </div>
@@ -269,7 +268,6 @@ export function MatchesPanelShell({
 
   return (
     <div className="relative flex h-screen">
-      <BgStack />
 
       {/* ── Pane 1: Campaigns (desktop only) ────────────────────────────── */}
       <CampaignsPane
@@ -281,16 +279,16 @@ export function MatchesPanelShell({
 
       {/* ── Pane 2: Thread list ──────────────────────────────────────────── */}
       <div
-        className={`glass relative flex flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-white/[0.08] ${
+        className={`surface relative flex flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-line ${
           isInChat ? "hidden lg:flex lg:w-72 lg:shrink-0" : "w-full lg:w-72 lg:shrink-0"
         }`}
       >
         <div className="relative z-10 flex h-full flex-col">
           {/* Mobile header — shows Dashboard back link */}
-          <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3.5 lg:hidden">
+          <header className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3.5 lg:hidden">
             <Link
               href="/dashboard"
-              className="flex items-center gap-1 text-sm text-[var(--color-text-muted)] transition hover:text-[var(--color-text)]"
+              className="flex items-center gap-1 text-sm text-fg-muted transition hover:text-fg"
             >
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 11L5 7l4-4" />
@@ -298,17 +296,17 @@ export function MatchesPanelShell({
               Dashboard
             </Link>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold text-[var(--color-text)]">Messages</h1>
+              <h1 className="text-base font-semibold text-fg">Messages</h1>
               <UnreadBadge count={totalUnread} />
             </div>
           </header>
 
           {/* Desktop thread pane header — shows active campaign context */}
-          <header className="hidden shrink-0 items-center gap-2 border-b border-white/[0.08] px-4 py-3.5 lg:flex">
-            <h2 className="flex-1 truncate text-sm font-semibold text-[var(--color-text)]">
+          <header className="hidden shrink-0 items-center gap-2 border-b border-line px-4 py-3.5 lg:flex">
+            <h2 className="flex-1 truncate text-sm font-semibold text-fg">
               {activeCampaignTitle}
             </h2>
-            <span className="font-mono text-xs text-[var(--color-text-hint)]">{threadCount}</span>
+            <span className="font-mono text-xs text-fg-subtle">{threadCount}</span>
           </header>
 
           {/* Thread list */}

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
-const SIGNUP_FORM_URL = "https://forms.gle/c4udK1WJFdwHa4Dy7";
+import { signupDestination } from "@/lib/launch";
 
-export function GET() {
-  return NextResponse.redirect(SIGNUP_FORM_URL, 308);
+// App open → business sign-in. Waitlist mode → the external sign-up form.
+export function GET(request: Request) {
+  return NextResponse.redirect(new URL(signupDestination(), request.url), 307);
 }

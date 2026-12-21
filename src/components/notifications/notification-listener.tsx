@@ -80,25 +80,25 @@ function NotificationToast({
   const isApplication = type === "application";
 
   return (
-    <div className="glass-ambient relative flex w-[340px] overflow-hidden rounded-2xl">
+    <div className="surface-raised relative flex w-[340px] overflow-hidden rounded-2xl">
       {/* Left accent bar */}
-      <div className={`absolute left-0 top-0 h-full w-[3px] ${isApplication ? "bg-[var(--color-text)]" : "bg-[var(--color-accent-fg)]"}`} />
+      <div className={`absolute left-0 top-0 h-full w-[3px] ${isApplication ? "bg-fg" : "bg-brand-fg"}`} />
 
       {/* Body */}
       <div className="flex min-w-0 flex-1 items-start gap-3 py-4 pl-5 pr-4">
         {/* Icon badge */}
         <div
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base bg-white/[0.10] dark:bg-white/[0.10]"
+          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-base bg-tile"
         >
           {isApplication ? "💌" : "💬"}
         </div>
 
         {/* Text */}
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-snug text-[var(--color-text)]">
+          <p className="text-[13px] font-semibold leading-snug text-fg">
             {isApplication ? "New application" : "New message"}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--color-text-muted)]">{message}</p>
+          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-muted">{message}</p>
           {href ? (
             <button
               type="button"
@@ -106,7 +106,7 @@ function NotificationToast({
                 onNavigate?.();
                 toast.dismiss(id);
               }}
-              className="mt-2 text-xs font-semibold text-[var(--color-text-muted)] transition-opacity hover:opacity-70"
+              className="mt-2 text-xs font-semibold text-fg-muted transition-opacity hover:opacity-70"
             >
               {isApplication ? "View applicants →" : "Open chat →"}
             </button>
@@ -119,7 +119,7 @@ function NotificationToast({
         type="button"
         onClick={() => toast.dismiss(id)}
         aria-label="Dismiss"
-        className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full text-[var(--color-text-muted)] transition-colors hover:bg-white/[0.08] hover:text-[var(--color-text)]"
+        className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-tile hover:text-fg"
       >
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <path d="M1 1l8 8M9 1L1 9" />

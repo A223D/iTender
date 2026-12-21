@@ -7,9 +7,9 @@ import { NotificationListener } from "@/components/notifications/notification-li
 import { BusinessSidebar } from "@/components/layout/business-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { BgStack } from "@/components/ui/bg-stack";
 import { createClient } from "@/utils/supabase/server";
 import { logoInitial } from "@/lib/formatters";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function DashboardPage({
   searchParams,
@@ -57,7 +57,6 @@ export default async function DashboardPage({
 
   return (
     <div className="relative flex h-screen">
-      <BgStack />
 
       <BusinessSidebar activePath="/dashboard" totalUnread={totalUnread} profile={profile} />
 
@@ -74,11 +73,11 @@ export default async function DashboardPage({
         <main className="flex-1 overflow-y-auto">
 
           {/* Sticky header */}
-          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.08] glass px-6 py-4 rounded-none border-t-0 border-l-0 border-r-0">
-            <h1 className="text-xl font-bold text-[var(--color-text)]">Campaigns</h1>
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line surface px-6 py-4 rounded-none border-t-0 border-l-0 border-r-0">
+            <h1 className="text-xl font-bold text-fg">Campaigns</h1>
             <Link
               href="/campaigns/new"
-              className="rounded-full bg-[var(--color-text)] px-4 py-2 text-sm font-bold text-[var(--color-on-text)] transition hover:opacity-80 active:scale-95"
+              className={buttonVariants({ size: "sm" })}
             >
               + New Campaign
             </Link>
@@ -88,27 +87,27 @@ export default async function DashboardPage({
 
             {/* Stats strip */}
             <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="glass rounded-2xl px-5 py-4">
-                <p className="text-3xl font-bold tabular-nums text-[var(--color-text)]">{active.length}</p>
-                <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">Active Campaigns</p>
+              <div className="surface rounded-2xl px-5 py-4">
+                <p className="text-3xl font-bold tabular-nums text-fg">{active.length}</p>
+                <p className="mt-1 text-xs font-semibold text-fg-muted">Active Campaigns</p>
               </div>
-              <div className="glass rounded-2xl px-5 py-4">
-                <p className="text-3xl font-bold tabular-nums text-[var(--color-text)]" style={{ color: "rgba(103,232,249,1)" }}>{totalInterested}</p>
-                <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">Interested Creators</p>
+              <div className="surface rounded-2xl px-5 py-4">
+                <p className="text-3xl font-bold tabular-nums text-accent">{totalInterested}</p>
+                <p className="mt-1 text-xs font-semibold text-fg-muted">Interested Creators</p>
               </div>
-              <div className="glass rounded-2xl px-5 py-4">
-                <p className="text-3xl font-bold tabular-nums text-[var(--color-text)]">{totalUnread}</p>
-                <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">Unread Messages</p>
+              <div className="surface rounded-2xl px-5 py-4">
+                <p className="text-3xl font-bold tabular-nums text-fg">{totalUnread}</p>
+                <p className="mt-1 text-xs font-semibold text-fg-muted">Unread Messages</p>
               </div>
-              <div className="glass rounded-2xl px-5 py-4">
-                <p className="text-3xl font-bold tabular-nums text-[var(--color-text)]">{campaigns?.length ?? 0}</p>
-                <p className="mt-1 text-xs font-semibold text-[var(--color-text-muted)]">Total Campaigns</p>
+              <div className="surface rounded-2xl px-5 py-4">
+                <p className="text-3xl font-bold tabular-nums text-fg">{campaigns?.length ?? 0}</p>
+                <p className="mt-1 text-xs font-semibold text-fg-muted">Total Campaigns</p>
               </div>
             </div>
 
             {/* Filter tabs */}
             {(campaigns?.length ?? 0) > 0 ? (
-              <div className="mb-6 flex items-center gap-1 rounded-full glass p-1 w-fit">
+              <div className="mb-6 flex items-center gap-1 rounded-full surface p-1 w-fit">
                 {[
                   { label: "All", value: "all", count: campaigns?.length ?? 0 },
                   { label: "Active", value: "active", count: active.length },
@@ -121,13 +120,13 @@ export default async function DashboardPage({
                       href={tab.value === "all" ? "/dashboard" : `/dashboard?status=${tab.value}`}
                       className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
                         isActive
-                          ? "bg-[var(--color-text)] text-[var(--color-on-text)]"
-                          : "text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                          ? "bg-fg text-on-fg"
+                          : "text-fg-muted hover:text-fg"
                       }`}
                     >
                       {tab.label}
                       <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${
-                        isActive ? "bg-[var(--color-on-text)]/10 text-[var(--color-on-text)]" : "bg-white/10 text-[var(--color-text-hint)]"
+                        isActive ? "bg-on-fg/10 text-on-fg" : "bg-tile text-fg-subtle"
                       }`}>
                         {tab.count}
                       </span>
@@ -139,15 +138,15 @@ export default async function DashboardPage({
 
             {/* Empty state */}
             {!campaigns?.length ? (
-              <div className="flex flex-col items-center justify-center glass rounded-3xl px-6 py-20 text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl glass text-2xl">
+              <div className="flex flex-col items-center justify-center surface rounded-3xl px-6 py-20 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl surface text-2xl">
                   📣
                 </div>
-                <h2 className="mb-1 text-lg font-semibold text-[var(--color-text)]">No campaigns yet</h2>
-                <p className="mb-6 text-sm text-[var(--color-text-muted)]">Create your first campaign to start finding creators.</p>
+                <h2 className="mb-1 text-lg font-semibold text-fg">No campaigns yet</h2>
+                <p className="mb-6 text-sm text-fg-muted">Create your first campaign to start finding creators.</p>
                 <Link
                   href="/campaigns/new"
-                  className="rounded-full bg-[var(--color-text)] px-6 py-3 text-sm font-bold text-[var(--color-on-text)] transition hover:opacity-80 active:scale-95"
+                  className={buttonVariants({ size: "lg" })}
                 >
                   Create Campaign
                 </Link>
@@ -158,8 +157,8 @@ export default async function DashboardPage({
             {showActive && active.length > 0 ? (
               <div className="mb-10">
                 <div className="mb-4 flex items-center gap-3">
-                  <h2 className="text-base font-semibold text-[var(--color-text)]">Active</h2>
-                  <span className="rounded-full glass px-2.5 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
+                  <h2 className="text-base font-semibold text-fg">Active</h2>
+                  <span className="rounded-full surface px-2.5 py-0.5 text-xs font-semibold text-fg-muted">
                     {active.length}
                   </span>
                 </div>
@@ -170,9 +169,9 @@ export default async function DashboardPage({
                 </div>
               </div>
             ) : showActive && campaigns?.length ? (
-              <div className="mb-10 glass rounded-2xl px-5 py-6 text-center text-sm text-[var(--color-text-muted)]">
+              <div className="mb-10 surface rounded-2xl px-5 py-6 text-center text-sm text-fg-muted">
                 No active campaigns ·{" "}
-                <Link href="/campaigns/new" className="font-semibold text-[var(--color-text)] hover:underline">
+                <Link href="/campaigns/new" className="font-semibold text-fg hover:underline">
                   Create one
                 </Link>
               </div>
@@ -182,8 +181,8 @@ export default async function DashboardPage({
             {showPast && past.length > 0 ? (
               <div>
                 <div className="mb-4 flex items-center gap-3">
-                  <h2 className="text-base font-semibold text-[var(--color-text-muted)]">Past</h2>
-                  <span className="rounded-full glass px-2.5 py-0.5 text-xs font-semibold text-[var(--color-text-hint)]">
+                  <h2 className="text-base font-semibold text-fg-muted">Past</h2>
+                  <span className="rounded-full surface px-2.5 py-0.5 text-xs font-semibold text-fg-subtle">
                     {past.length}
                   </span>
                 </div>
@@ -192,12 +191,12 @@ export default async function DashboardPage({
                     <Link
                       key={c.id}
                       href={`/campaigns/${c.id}`}
-                      className="flex items-center justify-between glass rounded-[14px] px-4 py-3.5 transition hover:opacity-80"
+                      className="flex items-center justify-between surface rounded-[14px] px-4 py-3.5 transition hover:opacity-80"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-[var(--color-text)]">{c.title ?? "Untitled Campaign"}</p>
+                        <p className="truncate text-sm font-bold text-fg">{c.title ?? "Untitled Campaign"}</p>
                         {c.description ? (
-                          <p className="mt-0.5 truncate text-xs text-[var(--color-text-muted)]">{c.description}</p>
+                          <p className="mt-0.5 truncate text-xs text-fg-muted">{c.description}</p>
                         ) : null}
                       </div>
                       <div className="ml-3 shrink-0">

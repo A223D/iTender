@@ -7,7 +7,8 @@ function seededUnit(seed: number) {
   return value - Math.floor(value);
 }
 
-const COLORS = ["#FF4566", "#7B5FFF", "#00E5CC", "#FFB800", "#FFFFFF", "#FF4566"];
+// Token colours (src/styles/tokens.css) so confetti follows the brand palette.
+const COLORS = ["brand", "brand-fg", "accent", "warning", "fg", "glow-brand"].map((token) => `rgb(var(--${token}))`);
 
 export function ConfettiBurst({ trigger, count = 70 }: { trigger: number; count?: number }) {
   const pieces = useMemo(() => {

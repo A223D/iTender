@@ -52,7 +52,7 @@ export function CreatorCard({
   }, [matchId]);
 
   return (
-    <div className="glass relative overflow-hidden rounded-2xl border-l-2 border-l-white/20">
+    <div className="surface relative overflow-hidden rounded-2xl border-l-2 border-l-line-strong">
       <ConfettiBurst trigger={celebrateKey} count={40} />
       <div className="p-5">
         <div className="flex items-start gap-3">
@@ -62,7 +62,7 @@ export function CreatorCard({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo} alt={creator.name} className="h-12 w-12 rounded-xl object-cover" />
             ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500/20 to-fuchsia-700/20 text-sm font-bold text-[var(--color-text-muted)]">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-fg/20 to-brand/20 text-sm font-bold text-fg-muted">
                 {creator.name.charAt(0).toUpperCase()}
               </div>
             )}
@@ -70,12 +70,12 @@ export function CreatorCard({
 
           {/* Name / handle / profile link */}
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-[var(--color-text)]">{creator.name}</p>
-            {handle ? <p className="text-xs text-[var(--color-text-muted)]">{handle}</p> : null}
+            <p className="truncate font-semibold text-fg">{creator.name}</p>
+            {handle ? <p className="text-xs text-fg-muted">{handle}</p> : null}
             <Link
               href={`/creators/${creator.id}`}
               target="_blank"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-hint)] transition hover:text-[var(--color-text-muted)]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-fg-subtle transition hover:text-fg-muted"
             >
               View profile
               <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -87,7 +87,7 @@ export function CreatorCard({
             {platforms.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {platforms.map((p) => (
-                  <span key={p.label} className="rounded-full bg-black/[0.05] px-2.5 py-1 text-xs font-bold text-[var(--color-text-muted)]">
+                  <span key={p.label} className="rounded-full bg-tile px-2.5 py-1 text-xs font-bold text-fg-muted">
                     {p.label} {formatFollowers(p.count)}
                   </span>
                 ))}
@@ -98,14 +98,14 @@ export function CreatorCard({
 
         {/* Bio */}
         {creator.bio ? (
-          <p className="mt-3 line-clamp-2 text-sm leading-5 text-[var(--color-text-muted)]">{creator.bio}</p>
+          <p className="mt-3 line-clamp-2 text-sm leading-5 text-fg-muted">{creator.bio}</p>
         ) : null}
 
         {/* Category tags */}
         {creator.brand_categories.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {creator.brand_categories.map((cat) => (
-              <span key={cat} className="rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-[var(--color-text-muted)]">
+              <span key={cat} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted">
                 {cat}
               </span>
             ))}
@@ -114,9 +114,9 @@ export function CreatorCard({
 
         {/* Pitch */}
         {creator.pitch ? (
-          <div className="mt-4 rounded-xl border border-white/20 bg-white/[0.08] px-4 py-3">
-            <p className="mb-1 text-xs font-semibold text-[var(--color-text-muted)]">Why they&apos;re a fit</p>
-            <p className="text-sm leading-5 text-[var(--color-text-muted)]">{creator.pitch}</p>
+          <div className="mt-4 rounded-xl border border-line-strong bg-tile px-4 py-3">
+            <p className="mb-1 text-xs font-semibold text-fg-muted">Why they&apos;re a fit</p>
+            <p className="text-sm leading-5 text-fg-muted">{creator.pitch}</p>
           </div>
         ) : null}
 
@@ -124,7 +124,7 @@ export function CreatorCard({
         <div className="mt-4 flex items-center justify-end gap-2">
           {matchId ? (
             <>
-              <span className="scout-pop-in inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)]" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.10)" }}>
+              <span className="scout-pop-in inline-flex items-center gap-1 rounded-full border border-line bg-tile px-3 py-1.5 text-xs font-semibold text-fg-muted">
                 Accepted
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M2 6l3 3 5-5" />
@@ -132,7 +132,7 @@ export function CreatorCard({
               </span>
               <Link
                 href={`/matches/${matchId}`}
-                className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-fuchsia-500 to-fuchsia-700 px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
+                className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-brand-fg to-brand px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90"
               >
                 Message
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -145,7 +145,7 @@ export function CreatorCard({
               type="button"
               onClick={onAccept}
               disabled={accepting}
-              className="rounded-xl bg-gradient-to-r from-fuchsia-500 to-fuchsia-700 px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+              className="rounded-xl bg-gradient-to-r from-brand-fg to-brand px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-60"
             >
               {accepting ? <Spinner className="h-3.5 w-3.5" /> : "Accept"}
             </button>

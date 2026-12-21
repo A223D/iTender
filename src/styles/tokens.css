@@ -1,0 +1,62 @@
+/*
+ * Scout design tokens — the single source of truth for colour, radius and
+ * elevation. Change a value here and the whole app follows.
+ *
+ * Rules
+ * - Colours are space-separated RGB channels (e.g. `255 255 255`) so Tailwind
+ *   opacity modifiers work: `bg-brand/20`, `border-line/50`.
+ * - Use them through Tailwind classes (`bg-surface`, `text-fg-muted`, …),
+ *   mapped in tailwind.config.ts. In raw CSS write `rgb(var(--fg))`.
+ * - Every surface is a SOLID colour. No translucent glass, no backdrop-filter,
+ *   no blend modes — they are expensive on phones. tests/unit/theme enforces it.
+ * - Text/background pairs are contrast-checked (WCAG AA) in
+ *   tests/unit/theme/contrast.test.ts. Re-run `npm test` after changing a value.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ── Surfaces (darkest → lightest) ─────────────────────────────────────── */
+  --canvas: 2 6 23;              /* #020617  page background */
+  --canvas-subtle: 8 12 30;      /* #080C1E  sidebars, headers, alt sections */
+  --surface: 15 21 40;           /* #0F1528  cards, panels */
+  --surface-raised: 24 31 54;    /* #181F36  menus, dialogs, toasts, popovers */
+  --field: 20 27 48;             /* #141B30  inputs, selects, textareas */
+  --tile: 33 41 66;              /* #212942  icon tiles, avatars, skeletons */
+
+  /* ── Lines ─────────────────────────────────────────────────────────────── */
+  --line: 37 45 71;              /* #252D47  default borders & dividers */
+  --line-strong: 62 72 104;      /* #3E4868  hover / focus borders */
+
+  /* ── Text ──────────────────────────────────────────────────────────────── */
+  --fg: 255 255 255;             /* primary text & icons */
+  --fg-muted: 200 206 222;       /* #C8CEDE  secondary text */
+  --fg-subtle: 143 152 178;      /* #8F98B2  hints, captions, placeholders */
+  --on-fg: 2 6 23;               /* text on an `fg` (white) fill, e.g. primary buttons */
+
+  /* ── Brand ─────────────────────────────────────────────────────────────── */
+  --brand: 124 58 237;           /* #7C3AED  violet — brand fills (hero CTA, active steps) */
+  --on-brand: 255 255 255;
+  --brand-fg: 240 171 252;       /* #F0ABFC  magenta — brand-coloured text & highlights */
+  --accent: 103 232 249;         /* #67E8F9  cyan — secondary highlights, chips, focus */
+  --on-accent: 2 6 23;
+
+  /* ── Status ────────────────────────────────────────────────────────────── */
+  --danger: 248 113 113;         /* #F87171  error text / tints */
+  --danger-strong: 220 38 38;    /* #DC2626  destructive fills (white text) */
+  --success: 74 222 128;         /* #4ADE80 */
+  --warning: 251 191 36;         /* #FBBF24 */
+
+  /* ── Overlays ──────────────────────────────────────────────────────────── */
+  --scrim: 10 4 24;              /* #0A0418  violet-black overlay on hero photos (use at ~65%) */
+
+  /* ── Decorative glow (static gradients only, never animated) ───────────── */
+  --glow-brand: 217 70 239;      /* #D946EF */
+  --glow-accent: 34 211 238;     /* #22D3EE */
+
+  /* ── Shape & elevation ─────────────────────────────────────────────────── */
+  --radius-field: 12px;
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.30), 0 8px 24px rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.50);
+}

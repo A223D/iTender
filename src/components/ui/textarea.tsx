@@ -8,7 +8,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(({ classNa
   return (
     <textarea
       className={cn(
-        "input-recessed flex w-full px-4 py-2.5 text-sm",
+        "field flex w-full px-4 py-2.5 text-base sm:text-sm",
         "disabled:cursor-not-allowed disabled:opacity-50 resize-none",
         className,
       )}

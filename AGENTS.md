@@ -10,7 +10,7 @@
 **Scout** — a marketplace connecting small businesses with micro-influencer creators. User role stored in `users.role` (`"business"` | `"creator"`); audience/role toggle on homepage uses `scout_audience` cookie (`src/lib/audience.ts`). The discover board (`/discover-campaigns`) has two overlapping domains: `brand_categories` in TypeScript types maps to the actual DB column `cuisine_type` on `business_profiles` (rename not yet migrated).
 
 ## Architecture & Stack
-Next.js 15 App Router · TypeScript strict · Supabase (Postgres + Auth + Storage + Realtime) · TailwindCSS 3 · Radix UI · Resend (email) · Anime.js · Pixi.js
+Next.js 15 App Router · TypeScript strict · Supabase (Postgres + Auth + Storage + Realtime) · TailwindCSS 3 · Radix UI · Resend (email). Single dark theme driven by design tokens; see `design.md`.
 
 ## Supabase Clients — Must Use the Correct One
 | File | Where to Use | Notes |
@@ -24,7 +24,7 @@ Auth check in middleware and server pages: use `supabase.auth.getUser()` (valida
 ## Auth Flow (Exact Steps)
 1. **Middleware** (`src/middleware.ts`) — protects `/dashboard`, `/campaigns`, `/onboarding/business`, `/matches`, `/creators`, `/settings`; redirects unauthenticated users to `/login`
 2. **Login** (`src/app/login/page.tsx`) — Google OAuth (`signInWithOAuth` → redirect to `/auth/callback`) or Email OTP (`signInWithOtp` → `verifyOtp`)
-3. **Callback** (`src/app/auth/callback/route.ts`) — `exchangeCodeForSession(code)` → `getUser()` → `upsertBusinessUser(supabase, user)` (`src/lib/user-auth.ts`) — upserts `users` row with `role="business"`, checks for `business_profiles` row → redirect to `/dashboard` or `/onboarding/business`
+3. **Callback** (`src/app/auth/callback/route.ts`) — `exchangeCodeForSession(code)` → `getUser()` → `signInBusinessUser(supabase, user)` (`src/lib/user-auth.ts`) — creator accounts are signed out and sent to `/login?error=creator_account` (never converted); a `users` row with `role="business"` is created only for new accounts; then checks for a `business_profiles` row → redirect to `/dashboard` or `/onboarding/business`. Launch switches (`NEXT_PUBLIC_APP_OPEN`, `NEXT_PUBLIC_PUBLISH_REQUIRES_COUPON`) live in `src/lib/launch.ts`.
 4. **Welcome email** — fire-and-forget (`.catch()` only, not awaited) so redirect is immediate
 5. **Server page auth guard** — every server page: `getUser()` → if null `redirect("/login")`
 6. **Sign out** — `supabase.auth.signOut()` → `router.push("/")` (`src/components/dashboard/sign-out-button.tsx`)
@@ -112,10 +112,9 @@ Some types are defined in page files and imported by child components:
 
 ## Conventions
 - Path alias: `@/*` → `./src/*`
-- UI primitives: `src/components/ui/` — Radix wrappers with custom styling
-- Effects: `src/components/effects/` (ParticleCanvas), `src/components/ui/confetti-burst.tsx`
+- UI primitives: `src/components/ui/` — `Button`/`buttonVariants`, `Card`, `Badge`, `ScoutLogo`, `BrandGlow`, `ConfettiBurst`, Radix wrappers
+- Styling: read `design.md`. Colours/radii/shadows are tokens in `src/styles/tokens.css`, used via Tailwind names (`bg-surface`, `text-fg-muted`, `bg-brand`, `border-line`). No blur/backdrop-filter, `dark:` variants, WebGL or hex literals in components — `npm test` enforces it (`tests/unit/theme/`).
 - `cn()` from `src/lib/utils.ts` — clsx + tailwind-merge for all conditional classes
 - Responsive: `BusinessSidebar` (desktop), `MobileHeader` (mobile) — both receive same props
-- Dark panels: repeated gradient `from [#07070E] via [#0F0F1A] to [#161628]` with ambient colored blobs (violet/coral/teal) at `blur-[80-140px]`
-- Tailwind custom colors: ink, paper, clay, moss, blush (light theme) + void, depth, surface, card, coral, violet, teal, gold, light (dark theme)
-- Fonts: `font-sans` (Avenir Next), `font-display` (Trebuchet MS)
+- Dark brand panels: `bg-canvas-subtle` + `<BrandGlow />` (static gradient)
+- Fonts: `font-sans` / `font-display` = Inter, `font-mono` = JetBrains Mono (via `next/font`)

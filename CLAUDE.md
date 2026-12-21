@@ -32,7 +32,11 @@ Three separate clients — always use the right one:
 
 ### Auth Flow
 
-Login → Google OAuth or Email OTP → `/auth/callback` → `upsertBusinessUser()` in [src/lib/user-auth.ts](src/lib/user-auth.ts) → if `hasProfile` redirect to `/dashboard`, else redirect to `/onboarding/business`.
+Login → Google OAuth or Email OTP → `/auth/callback` → `signInBusinessUser()` in [src/lib/user-auth.ts](src/lib/user-auth.ts) → creator accounts are signed out (the web app is business-only; never convert them), new accounts get a `users` row, then `/dashboard` if a business profile exists, else `/onboarding/business`.
+
+### Launch Mode
+
+[src/lib/launch.ts](src/lib/launch.ts) controls how open the app is. `NEXT_PUBLIC_APP_OPEN=true` sends business CTAs and `/signup` to `/login` and makes `/waitlist` creator-only; off = waitlist mode. `NEXT_PUBLIC_PUBLISH_REQUIRES_COUPON=true` requires a 100% coupon to publish (default: free). Use `getStartedHref()` / `canPublishCampaign()` instead of hard-coding destinations or rules.
 
 User role is stored in the `users` table (`role: 'business' | 'creator'`). The audience/role toggle on the homepage uses a `scout_audience` cookie, handled in [src/lib/audience.ts](src/lib/audience.ts).
 
@@ -74,6 +78,12 @@ Public metadata overrides exist on `/waitlist` and `/discover-campaigns`. Privat
 
 ### UI Components
 
-Radix UI primitives wrapped in [src/components/ui/](src/components/ui/) (Input, Label, Select, Textarea, etc.). Visual effects use Anime.js and Pixi.js — see [src/components/effects/](src/components/effects/) and [src/components/ui/confetti-burst.tsx](src/components/ui/confetti-burst.tsx).
+Shared primitives live in [src/components/ui/](src/components/ui/): `Button`/`buttonVariants`, `Card`, `Badge`, `ScoutLogo`, `BrandGlow`, and Radix wrappers (Input, Label, Select, Textarea, DatePicker). Use them instead of hand-rolled class strings.
+
+### Styling and Theme
+
+**Read [design.md](design.md) before any styling work.** The site has a single dark theme. All colours, radii and shadows are tokens in [src/styles/tokens.css](src/styles/tokens.css), mapped to Tailwind names (`bg-surface`, `text-fg-muted`, `bg-brand`, `border-line`, …) in [tailwind.config.ts](tailwind.config.ts). To change a colour, edit the token, not components.
+
+For mobile performance: no `backdrop-blur`/`backdrop-filter`, `blur-*`, blend modes, `dark:` variants, canvas/WebGL effects, or hex/rgba literals in components. `npm test` enforces these rules and WCAG AA contrast (`tests/unit/theme/`).
 
 Responsive layout: desktop shows [src/components/layout/business-sidebar.tsx](src/components/layout/business-sidebar.tsx); mobile shows [src/components/layout/mobile-header.tsx](src/components/layout/mobile-header.tsx).

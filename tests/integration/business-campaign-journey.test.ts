@@ -148,11 +148,11 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
   // ── Step 1: Account creation via OAuth callback ───────────────────────────
   it("Step 1 — new business account created; redirected to onboarding", async () => {
     const client = buildServerClient();
-    // First from() call: users upsert (inside upsertBusinessUser)
-    // Second from() call: business_profiles check → null means no profile yet
+    // signInBusinessUser: 1) users role lookup → none, 2) users insert, 3) business_profiles → none
     const fromMock = vi.fn()
-      .mockReturnValueOnce(qChain({ data: null, error: null }))   // users upsert
-      .mockReturnValueOnce(qChain({ data: null, error: null }));  // business_profiles → new user
+      .mockReturnValueOnce(qChain({ data: null, error: null }))   // users lookup → new user
+      .mockReturnValueOnce(qChain({ data: null, error: null }))   // users upsert (ignoreDuplicates)
+      .mockReturnValueOnce(qChain({ data: null, error: null }));  // business_profiles → no profile
     client.from = fromMock;
 
     vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
@@ -167,6 +167,25 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
     // Welcome email fired non-blocking; flush microtasks before asserting
     await Promise.resolve();
     expect(vi.mocked(sendWelcomeEmail)).toHaveBeenCalledWith(BIZ_USER.email);
+  });
+
+  // ── Step 1b: A creator account is refused, not converted ────────────────
+  it("Step 1b — creator account signing in on web is signed out and sent back to /login", async () => {
+    const client = buildServerClient();
+    const signOut = vi.fn().mockResolvedValue({ error: null });
+    (client.auth as Record<string, unknown>).signOut = signOut;
+    const usersLookup = qChain({ data: { role: "creator" }, error: null });
+    client.from = vi.fn().mockReturnValueOnce(usersLookup);
+    vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
+    vi.mocked(sendWelcomeEmail).mockClear();
+
+    const res = await authCallback(new Request("http://localhost/auth/callback?code=oauth-code-creator"));
+
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toContain("/login?error=creator_account");
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(usersLookup.upsert).not.toHaveBeenCalled();
+    expect(vi.mocked(sendWelcomeEmail)).not.toHaveBeenCalled();
   });
 
   // ── Step 2: Welcome email after sign-up ───────────────────────────────────

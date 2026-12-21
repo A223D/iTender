@@ -2,7 +2,6 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { CreatorProfileView } from "@/components/creators/creator-profile-view";
-import { BgStack } from "@/components/ui/bg-stack";
 import { createClient } from "@/utils/supabase/server";
 
 export type CreatorProfile = {
@@ -57,7 +56,6 @@ export default async function CreatorProfilePage({
 
   return (
     <main className="relative min-h-screen">
-      <BgStack />
       <CreatorProfileView profile={profile as unknown as CreatorProfile} />
     </main>
   );

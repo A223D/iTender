@@ -17,7 +17,7 @@ export function SignOutButton({ className }: { className?: string }) {
     <button
       type="button"
       onClick={handleSignOut}
-      className={className ?? "rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-[var(--color-text-muted)] transition hover:border-white/20 hover:text-[var(--color-text)]"}
+      className={className ?? "rounded-xl border border-line px-4 py-2 text-sm font-semibold text-fg-muted transition hover:border-line-strong hover:text-fg"}
     >
       Sign out
     </button>

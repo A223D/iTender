@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
+import { buttonVariants } from "@/components/ui/button";
 
 type State = "idle" | "modal-open" | "deleting" | "error";
 
@@ -69,7 +70,7 @@ export function DeleteAccountForm({
       <button
         type="button"
         onClick={openModal}
-        className="mt-4 rounded-2xl border border-white/20 px-5 py-2.5 text-sm font-semibold text-[var(--color-text-muted)] transition hover:bg-[var(--color-text)] hover:text-[var(--color-on-text)] active:scale-[0.98]"
+        className="mt-4 rounded-2xl border border-line-strong px-5 py-2.5 text-sm font-semibold text-fg-muted transition hover:bg-fg hover:text-on-fg active:scale-[0.98]"
       >
         Delete my account
       </button>
@@ -77,27 +78,27 @@ export function DeleteAccountForm({
       {/* Modal */}
       {state !== "idle" ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4"
           onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
         >
-          <div className="glass-ambient w-full max-w-md rounded-3xl p-8">
+          <div className="surface-raised w-full max-w-md rounded-3xl p-8">
             {/* Icon + title */}
             <div className="mb-5 flex items-start gap-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/20">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--color-text-muted)]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-fg-muted">
                   <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
                   <line x1="12" y1="9" x2="12" y2="13" />
                   <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
               </div>
               <div>
-                <h2 className="font-display text-lg font-semibold text-[var(--color-text)]">Delete your account?</h2>
-                <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">This action is permanent and cannot be undone.</p>
+                <h2 className="font-display text-lg font-semibold text-fg">Delete your account?</h2>
+                <p className="mt-0.5 text-sm text-fg-muted">This action is permanent and cannot be undone.</p>
               </div>
             </div>
 
             {/* What gets deleted */}
-            <ul className="mb-6 space-y-2 rounded-2xl bg-white/[0.06] px-5 py-4 text-sm text-[var(--color-text-muted)]">
+            <ul className="mb-6 space-y-2 rounded-2xl bg-tile px-5 py-4 text-sm text-fg-muted">
               {[
                 "Your brand profile and logo",
                 "All campaigns and uploaded images",
@@ -106,7 +107,7 @@ export function DeleteAccountForm({
                 "Your account and login access",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-text-hint)]" />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg-subtle" />
                   {item}
                 </li>
               ))}
@@ -114,8 +115,8 @@ export function DeleteAccountForm({
 
             {/* Brand name confirmation */}
             <label className="block">
-              <span className="mb-2 block text-sm text-[var(--color-text-muted)]">
-                Type <span className="font-semibold text-[var(--color-text)]">{brandName}</span> to confirm:
+              <span className="mb-2 block text-sm text-fg-muted">
+                Type <span className="font-semibold text-fg">{brandName}</span> to confirm:
               </span>
               <input
                 type="text"
@@ -128,13 +129,13 @@ export function DeleteAccountForm({
                 disabled={state === "deleting"}
                 placeholder={brandName}
                 autoFocus
-                className="input-recessed w-full rounded-2xl px-4 py-3 text-sm outline-none disabled:opacity-60"
+                className="field w-full rounded-2xl px-4 py-3 text-sm outline-none disabled:opacity-60"
               />
             </label>
 
             {/* Error */}
             {state === "error" ? (
-              <p className="mt-3 rounded-xl border border-white/20 bg-white/[0.08] px-4 py-2.5 text-xs text-[var(--color-text-muted)]">
+              <p className="mt-3 rounded-xl border border-line-strong bg-tile px-4 py-2.5 text-xs text-fg-muted">
                 {errorMsg}
               </p>
             ) : null}
@@ -145,7 +146,7 @@ export function DeleteAccountForm({
                 type="button"
                 onClick={closeModal}
                 disabled={state === "deleting"}
-                className="flex-1 rounded-2xl border border-white/[0.12] px-4 py-3 text-sm font-semibold text-[var(--color-text-muted)] transition hover:border-white/[0.24] hover:text-[var(--color-text)] disabled:opacity-50"
+                className="flex-1 rounded-2xl border border-line px-4 py-3 text-sm font-semibold text-fg-muted transition hover:border-line-strong hover:text-fg disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -153,7 +154,7 @@ export function DeleteAccountForm({
                 type="button"
                 onClick={handleDelete}
                 disabled={!canConfirm || state === "deleting"}
-                className="flex-1 rounded-2xl bg-[var(--color-text)] px-4 py-3 text-sm font-bold text-[var(--color-on-text)] transition hover:opacity-80 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                className={buttonVariants({ variant: "danger", shape: "rounded", size: "lg", className: "flex-1" })}
               >
                 {state === "deleting" ? "Deleting..." : "Delete account"}
               </button>
