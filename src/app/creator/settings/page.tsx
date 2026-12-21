@@ -1,4 +1,4 @@
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { PageHeader } from "@/components/layout/app-shell";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
 import { DeleteAccountForm } from "@/components/settings/delete-account-form";
 import { requireRole } from "@/lib/session";
@@ -13,13 +13,13 @@ export default async function CreatorSettingsPage() {
 
   return (
     <>
-      <CreatorPageHeader title="Settings" backHref="/creator/profile" />
-      <div className="mx-auto w-full max-w-2xl space-y-8 px-4 pb-10 pt-6">
+      <PageHeader title="Settings" backHref="/creator/profile" />
+      <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-10 pt-6">
         <section className="surface space-y-1 rounded-card p-5">
           <p className="eyebrow">Account</p>
-          <p className="text-sm font-semibold text-fg">{user.email}</p>
+          <p className="break-all text-sm font-semibold text-fg">{user.email}</p>
           <p className="text-sm text-fg-muted">Creator account{memberSince ? ` · member since ${memberSince}` : ""}</p>
-          <div className="pt-3">
+          <div className="pt-3 lg:hidden">
             <SignOutButton className="min-h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg-muted transition hover:border-line-strong hover:text-fg" />
           </div>
         </section>

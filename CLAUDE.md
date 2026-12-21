@@ -44,7 +44,7 @@ Three separate clients — always use the right one:
 
 ### Creator Portal
 
-Routes under `src/app/creator/` (feed, `campaigns/[id]`, `brands/[id]`, `chats`, `chats/[matchId]`, `profile`, `profile/edit`, `settings`) plus `/onboarding/creator`. Shell with phone tab bar/desktop sidebar: [src/components/creator/creator-shell.tsx](src/components/creator/creator-shell.tsx). Rules: feed ordering [src/lib/feed.ts](src/lib/feed.ts), profile/pitch validation [src/lib/creator-profile.ts](src/lib/creator-profile.ts), delivery/rating [src/lib/collab.ts](src/lib/collab.ts). The chat ([src/components/matches/chat-view.tsx](src/components/matches/chat-view.tsx)) is shared by both roles. Applying = `swipes` row (`direction`, `pitch`); accepting = `matches` row.
+Routes under `src/app/creator/` (feed, `campaigns/[id]`, `brands/[id]`, `chats`, `chats/[matchId]`, `profile`, `profile/edit`, `settings`) plus `/onboarding/creator`. Shell: see Responsive layout. Rules: feed ordering [src/lib/feed.ts](src/lib/feed.ts), profile/pitch validation [src/lib/creator-profile.ts](src/lib/creator-profile.ts), delivery/rating [src/lib/collab.ts](src/lib/collab.ts). The chat ([src/components/matches/chat-view.tsx](src/components/matches/chat-view.tsx)) is shared by both roles. Applying = `swipes` row (`direction`, `pitch`); accepting = `matches` row.
 
 ### Launch Mode
 
@@ -69,16 +69,19 @@ Supabase Realtime subscriptions are used for:
 - In-app notifications ([src/components/notifications/](src/components/notifications/))
 - Live chat in [src/components/matches/chat-view.tsx](src/components/matches/chat-view.tsx)
 
-Always open channels with `openLiveChannel()` ([src/lib/live-channel.ts](src/lib/live-channel.ts)), never `.subscribe()` directly: a channel that joins before the session is attached is anonymous and silently receives nothing. `NotificationListener` is mounted in every signed-in layout for both roles.
+Always open channels with `openLiveChannel()` ([src/lib/live-channel.ts](src/lib/live-channel.ts)), never `.subscribe()` directly: a channel that joins before the session is attached is anonymous and silently receives nothing. `NotificationListener` is mounted for every signed-in page of both roles (`BusinessArea`, creator layout).
 
 ### API Routes
 
 Located in [src/app/api/](src/app/api/):
 - `send-welcome` / `validate-coupon` / `redeem-coupon` — business logic endpoints
 - `users/delete` — cascading account deletion via service-role client
-- `webhooks/supabase` — receives DB webhook events (e.g., triggers emails on new applications)
+- `webhooks/supabase/new-match` — DB webhook on `matches` INSERT; emails the creator at once
+- `cron/email-notices` — called every 5 minutes by a Supabase job; sends the grouped message and application emails
 
-Email sending uses Resend; templates live in [src/lib/email.ts](src/lib/email.ts). `RESEND_FROM_EMAIL` must be on a domain verified in Resend: a `resend.dev` sender only delivers to the Resend account owner. Refused emails throw (webhooks return 500).
+Email sending uses Resend; templates live in [src/lib/email.ts](src/lib/email.ts). `RESEND_FROM_EMAIL` must be on a domain verified in Resend: a `resend.dev` sender only delivers to the Resend account owner. Refused emails throw (webhook and cron routes return 500).
+
+**Never email per chat message or per application.** `due_message_emails()` and `due_application_emails()` ([migration](supabase/migrations/20261221140000_grouped_emails.sql)) decide what is due: one email per chat after 15 unread minutes, silent until the chat is opened; one email of new applicants per business, at most daily. [src/lib/email-notices.ts](src/lib/email-notices.ts) sends them and records them in `email_notices`. The SQL is tested on in-memory Postgres (`tests/unit/lib/grouped-emails-sql.test.ts`). `match_reads.last_read_at` must stay the server time of the newest message seen, written only while the chat is visible.
 
 A trigger on `auth.users` creates the `users` row at sign-up with role `pending` and the email username as `name`. Use `realName()` ([src/lib/person-name.ts](src/lib/person-name.ts)) before showing or prefilling it.
 
@@ -102,4 +105,6 @@ Shared primitives live in [src/components/ui/](src/components/ui/): `Button`/`bu
 
 For mobile performance: no `backdrop-blur`/`backdrop-filter`, `blur-*`, blend modes, `dark:` variants, canvas/WebGL effects, or hex/rgba literals in components. `npm test` enforces these rules and WCAG AA contrast (`tests/unit/theme/`).
 
-Responsive layout: desktop shows [src/components/layout/business-sidebar.tsx](src/components/layout/business-sidebar.tsx); mobile shows [src/components/layout/mobile-header.tsx](src/components/layout/mobile-header.tsx).
+Responsive layout: both roles share one frame, `AppShell` in [src/components/layout/app-shell.tsx](src/components/layout/app-shell.tsx) (desktop sidebar, phone tab bar, `PageHeader`, sign-out). Business sections get it through [business-area.tsx](src/components/layout/business-area.tsx) in their layouts, creators through `src/app/creator/layout.tsx`; pages render only their content. Change navigation there, never per role.
+
+Vercel Analytics is mounted in the root layout via [src/components/analytics.tsx](src/components/analytics.tsx), which masks ids and drops query strings ([src/lib/analytics.ts](src/lib/analytics.ts)).

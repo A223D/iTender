@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 
 import "./globals.css";
+import { SiteAnalytics } from "@/components/analytics";
 import {
   DEFAULT_OG_IMAGE,
   DEFAULT_TWITTER_IMAGE,
@@ -123,6 +124,7 @@ export default function RootLayout({
           gap={8}
           toastOptions={{ unstyled: true, classNames: { toast: "" } }}
         />
+        <SiteAnalytics />
       </body>
     </html>
   );

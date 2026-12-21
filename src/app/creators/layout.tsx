@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 
-import { NotificationListener } from "@/components/notifications/notification-listener";
+import { BusinessArea } from "@/components/layout/business-area";
 import { NO_INDEX_METADATA } from "@/lib/seo";
-import { requireRole } from "@/lib/session";
 
 export const metadata: Metadata = {
   ...NO_INDEX_METADATA,
@@ -10,13 +9,6 @@ export const metadata: Metadata = {
   description: "Review Scout creator profiles.",
 };
 
-export default async function CreatorsLayout({ children }: { children: React.ReactNode }) {
-  // Business-only area: creators are sent to their own home.
-  const { user } = await requireRole("business");
-  return (
-    <>
-      <NotificationListener userId={user.id} role="business" />
-      {children}
-    </>
-  );
+export default function CreatorsLayout({ children }: { children: React.ReactNode }) {
+  return <BusinessArea>{children}</BusinessArea>;
 }

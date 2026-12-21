@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
+import { BusinessArea } from "@/components/layout/business-area";
 import { MatchesPanelShell } from "@/components/matches/matches-panel-shell";
-import { NotificationListener } from "@/components/notifications/notification-listener";
 import type { MatchGroup, MatchItem } from "@/components/matches/matches-list";
 import { type RawMatchRow, extractProfilePhoto } from "@/types/models";
 import { NO_INDEX_METADATA } from "@/lib/seo";
@@ -9,7 +9,7 @@ import { requireRole } from "@/lib/session";
 
 export const metadata: Metadata = {
   ...NO_INDEX_METADATA,
-  title: "Matches",
+  title: "Chats",
   description: "Chat with Scout creator matches.",
 };
 
@@ -94,11 +94,10 @@ export default async function MatchesLayout({ children }: { children: React.Reac
   });
 
   return (
-    <>
-      <NotificationListener userId={user.id} role="business" />
+    <BusinessArea>
       <MatchesPanelShell groups={groups} userId={user.id}>
         {children}
       </MatchesPanelShell>
-    </>
+    </BusinessArea>
   );
 }

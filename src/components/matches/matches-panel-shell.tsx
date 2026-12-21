@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { createClient } from "@/utils/supabase/client";
 import { openLiveChannel } from "@/lib/live-channel";
 import { MatchesList, type MatchGroup } from "./matches-list";
+import { PageHeader } from "@/components/layout/app-shell";
 import { UnreadBadge } from "@/components/ui/unread-badge";
+import { cn } from "@/lib/utils";
 
 type RealtimeMsg = {
   id: string;
@@ -34,7 +35,7 @@ function sortGroups(groups: MatchGroup[]): MatchGroup[] {
     });
 }
 
-// ── Pane 1: Campaign selector (desktop only) ─────────────────────────────
+// ── Pane 1: Campaign selector (wide desktop only) ─────────────────────────────
 function CampaignsPane({
   groups,
   activeCampaignId,
@@ -57,18 +58,10 @@ function CampaignsPane({
   const totalThreads = groups.reduce((s, g) => s + g.matches.length, 0);
 
   return (
-    <aside className="surface hidden lg:flex shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-line w-[248px]">
+    <aside className="surface hidden xl:flex shrink-0 flex-col overflow-hidden rounded-none border-t-0 border-b-0 border-l-0 border-r border-r-line w-[248px]">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3.5">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-1 text-sm text-fg-muted transition hover:text-fg"
-        >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 11L5 7l4-4" />
-          </svg>
-          Dashboard
-        </Link>
+        <h2 className="text-sm font-semibold text-fg">Campaigns</h2>
         <UnreadBadge count={totalUnread} />
       </div>
 
@@ -263,9 +256,15 @@ export function MatchesPanelShell({
   const threadCount = threadGroups.reduce((s, g) => s + g.matches.length, 0);
 
   return (
-    <div className="relative flex h-screen">
+    <div
+      className={cn(
+        "relative flex lg:h-screen",
+        // On phones the list leaves room for the tab bar; an open chat hides it.
+        isInChat ? "h-[100dvh]" : "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]",
+      )}
+    >
 
-      {/* ── Pane 1: Campaigns (desktop only) ────────────────────────────── */}
+      {/* ── Pane 1: Campaigns (wide desktop only) ────────────────────────────── */}
       <CampaignsPane
         groups={displayGroups}
         activeCampaignId={activeCampaignId}
@@ -280,22 +279,9 @@ export function MatchesPanelShell({
         }`}
       >
         <div className="relative z-10 flex h-full flex-col">
-          {/* Mobile header — shows Dashboard back link */}
-          <header className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3.5 lg:hidden">
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-1 text-sm text-fg-muted transition hover:text-fg"
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 11L5 7l4-4" />
-              </svg>
-              Dashboard
-            </Link>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold text-fg">Messages</h1>
-              <UnreadBadge count={totalUnread} />
-            </div>
-          </header>
+          <div className="lg:hidden">
+            <PageHeader title="Chats" />
+          </div>
 
           {/* Desktop thread pane header — shows active campaign context */}
           <header className="hidden shrink-0 items-center gap-2 border-b border-line px-4 py-3.5 lg:flex">

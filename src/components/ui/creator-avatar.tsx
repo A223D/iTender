@@ -1,4 +1,4 @@
-﻿type Size = "sm" | "md" | "lg" | "xl";
+﻿type Size = "sm" | "md" | "lg" | "xl" | "2xl";
 type Shape = "circle" | "rounded";
 
 const SIZE_CLASSES: Record<Size, string> = {
@@ -6,6 +6,7 @@ const SIZE_CLASSES: Record<Size, string> = {
   md: "h-10 w-10 text-xs",
   lg: "h-11 w-11 text-sm",
   xl: "h-12 w-12 text-sm",
+  "2xl": "h-20 w-20 text-2xl",
 };
 
 export function CreatorAvatar({

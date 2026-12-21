@@ -29,21 +29,8 @@
  *             POST /api/redeem-coupon { code, campaignId }
  *             → uses_count incremented via RPC
  *
- *  Step 6  — Creator right-swipes on the campaign (webhook fires)
- *             POST /api/webhooks/supabase/new-application
- *             → business receives an application notification email
- *
- *  Step 7  — Creator sends a first message in the resulting match (webhook)
- *             POST /api/webhooks/supabase/new-message
- *             → business receives a message preview email
- *
- *  Step 8  — Creator sends a very long message; preview is truncated
- *             POST /api/webhooks/supabase/new-message (long content)
- *             → email preview ends with ellipsis
- *
- *  Step 9  — Business-sent messages are never forwarded (guard)
- *             POST /api/webhooks/supabase/new-message (sender = business)
- *             → sendMessageEmail never called
+ *  (Steps 6-9, application and message emails: tests/unit/lib/grouped-emails-sql.test.ts
+ *  and email-notices.test.ts)
  *
  *  Step 10 — Campaign closed (simulated client-side Supabase update)
  *             → update shape verified: status = "closed", correct campaign ID
@@ -64,23 +51,18 @@ vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/utils/supabase/service", () => ({ createServiceClient: vi.fn() }));
 vi.mock("@/lib/email", () => ({
   sendWelcomeEmail: vi.fn().mockResolvedValue(undefined),
-  sendApplicationEmail: vi.fn().mockResolvedValue(undefined),
-  sendMessageEmail: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/lib/delete-user", () => ({
   executeUserDeletion: vi.fn().mockResolvedValue({ success: true, storageWarnings: [] }),
 }));
 
 import { createClient } from "@/utils/supabase/server";
-import { createServiceClient } from "@/utils/supabase/service";
-import { sendWelcomeEmail, sendApplicationEmail, sendMessageEmail } from "@/lib/email";
+import { sendWelcomeEmail } from "@/lib/email";
 import { executeUserDeletion } from "@/lib/delete-user";
 import { GET as authCallback } from "@/app/auth/callback/route";
 import { POST as sendWelcome } from "@/app/api/send-welcome/route";
 import { POST as validateCoupon } from "@/app/api/validate-coupon/route";
 import { POST as redeemCoupon } from "@/app/api/redeem-coupon/route";
-import { POST as newApplication } from "@/app/api/webhooks/supabase/new-application/route";
-import { POST as newMessage } from "@/app/api/webhooks/supabase/new-message/route";
 import { POST as deleteUser } from "@/app/api/users/delete/route";
 
 // ── Shared test fixtures ─────────────────────────────────────────────────────
@@ -89,9 +71,7 @@ const BIZ_USER = {
   email: "owner@acmebakery.com",
   user_metadata: { full_name: "Acme Bakery" },
 };
-const CREATOR_USER_ID = "creator-user-007";
 const CAMPAIGN_ID = "camp-spring-2026";
-const MATCH_ID = "match-spring-2026-jane";
 const COUPON_CODE = "LAUNCH100";
 const WEBHOOK_SECRET = "journey-test-secret";
 const ADMIN_SECRET = "journey-admin-secret";
@@ -127,19 +107,6 @@ function buildServerClient(fromFn?: (table: string) => ReturnType<typeof qChain>
     from: vi.fn((table: string) => (fromFn ? fromFn(table) : qChain())),
     rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
   };
-}
-
-/** Builds a service-client mock that exhausts `fromSequence` in order. */
-function buildServiceClient(fromSequence: ReturnType<typeof qChain>[]) {
-  const calls = [...fromSequence];
-  return { from: vi.fn(() => calls.shift() ?? qChain()) };
-}
-
-function webhookRequest(path: string, record: Record<string, unknown>) {
-  return makeRequest(`http://localhost${path}`, {
-    body: { record },
-    headers: { "x-webhook-secret": WEBHOOK_SECRET },
-  });
 }
 
 // ── Journey ──────────────────────────────────────────────────────────────────
@@ -310,111 +277,6 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
     expect(body.success).toBe(true);
     expect(capturedRpcName).toBe("increment_coupon_uses");
     expect(capturedRpcArgs?.p_code).toBe(COUPON_CODE);
-  });
-
-  // ── Step 6: Creator applies ───────────────────────────────────────────────
-  it("Step 6 — creator applies; webhook fires and business gets application email", async () => {
-    vi.mocked(createServiceClient).mockReturnValue(
-      buildServiceClient([
-        qChain({ data: { title: "Spring Skincare Drop", business_id: BIZ_USER.id } }),
-        qChain({ data: { name: "Jane Doe" } }),
-        qChain({ data: { email: BIZ_USER.email } }),
-      ]) as unknown as ReturnType<typeof createServiceClient>,
-    );
-
-    const req = webhookRequest("/api/webhooks/supabase/new-application", {
-      direction: "right",
-      campaign_id: CAMPAIGN_ID,
-      creator_id: CREATOR_USER_ID,
-    });
-    const res = await newApplication(req);
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body.ok).toBe(true);
-    expect(vi.mocked(sendApplicationEmail)).toHaveBeenCalledOnce();
-
-    const emailArgs = vi.mocked(sendApplicationEmail).mock.calls[0][0];
-    expect(emailArgs.to).toBe(BIZ_USER.email);
-    expect(emailArgs.creatorName).toBe("Jane Doe");
-    expect(emailArgs.campaignTitle).toBe("Spring Skincare Drop");
-    expect(emailArgs.dashboardUrl).toContain(CAMPAIGN_ID);
-  });
-
-  // ── Step 7: Creator sends a message ──────────────────────────────────────
-  it("Step 7 — creator sends a message; business gets a message notification email", async () => {
-    vi.mocked(createServiceClient).mockReturnValue(
-      buildServiceClient([
-        qChain({ data: { business_id: BIZ_USER.id, creator_id: CREATOR_USER_ID } }),
-        qChain({ data: { email: BIZ_USER.email } }),
-        qChain({ data: { name: "Jane Doe" } }),
-      ]) as unknown as ReturnType<typeof createServiceClient>,
-    );
-
-    const MESSAGE = "Hi! I'd love to work on this campaign — I specialise in skincare content.";
-    const req = webhookRequest("/api/webhooks/supabase/new-message", {
-      match_id: MATCH_ID,
-      sender_id: CREATOR_USER_ID,
-      content: MESSAGE,
-    });
-    const res = await newMessage(req);
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body.ok).toBe(true);
-    expect(vi.mocked(sendMessageEmail)).toHaveBeenCalledOnce();
-
-    const emailArgs = vi.mocked(sendMessageEmail).mock.calls[0][0];
-    expect(emailArgs.to).toBe(BIZ_USER.email);
-    expect(emailArgs.senderName).toBe("Jane Doe");
-    expect(emailArgs.messagePreview).toBe(MESSAGE);
-    expect(emailArgs.chatUrl).toContain(MATCH_ID);
-  });
-
-  // ── Step 8: Long message truncated ───────────────────────────────────────
-  it("Step 8 — a long creator message is truncated to 120 chars with an ellipsis in the preview", async () => {
-    vi.mocked(createServiceClient).mockReturnValue(
-      buildServiceClient([
-        qChain({ data: { business_id: BIZ_USER.id, creator_id: CREATOR_USER_ID } }),
-        qChain({ data: { email: BIZ_USER.email } }),
-        qChain({ data: { name: "Jane Doe" } }),
-      ]) as unknown as ReturnType<typeof createServiceClient>,
-    );
-
-    const LONG_MESSAGE =
-      "I have been creating skincare content for over five years and have worked with many brands in the beauty space. " +
-      "My audience of 45K followers is highly engaged and primarily female, aged 18–34. " +
-      "I would love to create authentic, story-driven content for your Spring campaign.";
-
-    const req = webhookRequest("/api/webhooks/supabase/new-message", {
-      match_id: MATCH_ID,
-      sender_id: CREATOR_USER_ID,
-      content: LONG_MESSAGE,
-    });
-    await newMessage(req);
-
-    const emailArgs = vi.mocked(sendMessageEmail).mock.calls[0][0];
-    expect(emailArgs.messagePreview.length).toBeLessThanOrEqual(121); // 120 chars + ellipsis char
-    expect(emailArgs.messagePreview.endsWith("…")).toBe(true);
-    expect(LONG_MESSAGE.startsWith(emailArgs.messagePreview.slice(0, 50))).toBe(true);
-  });
-
-  // ── Step 9: Business-sent messages not forwarded (guard) ─────────────────
-  it("Step 9 — a message sent by the business does not trigger a notification email", async () => {
-    vi.mocked(createServiceClient).mockReturnValue(
-      buildServiceClient([
-        qChain({ data: { business_id: BIZ_USER.id, creator_id: CREATOR_USER_ID } }),
-      ]) as unknown as ReturnType<typeof createServiceClient>,
-    );
-
-    const req = webhookRequest("/api/webhooks/supabase/new-message", {
-      match_id: MATCH_ID,
-      sender_id: BIZ_USER.id,
-      content: "Looking forward to working with you!",
-    });
-    await newMessage(req);
-
-    expect(vi.mocked(sendMessageEmail)).not.toHaveBeenCalled();
   });
 
   // ── Step 10: Campaign closed (simulated client-side update) ───────────────

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { CreatorShell } from "@/components/creator/creator-shell";
+import { AppShell } from "@/components/layout/app-shell";
 import { NotificationListener } from "@/components/notifications/notification-listener";
+import { realName } from "@/lib/person-name";
 import { NO_INDEX_METADATA } from "@/lib/seo";
 import { requireRole } from "@/lib/session";
 
@@ -16,8 +17,9 @@ export default async function CreatorLayout({ children }: { children: React.Reac
   // Creator-only area: businesses are sent to their own home.
   const { supabase, user } = await requireRole("creator");
 
-  const [{ data: profile }, { data: unread }] = await Promise.all([
-    supabase.from("creator_profiles").select("user_id").eq("user_id", user.id).single(),
+  const [{ data: profile }, { data: userRow }, { data: unread }] = await Promise.all([
+    supabase.from("creator_profiles").select("user_id, profile_photo_url").eq("user_id", user.id).single(),
+    supabase.from("users").select("name, email").eq("id", user.id).single(),
     supabase.rpc("get_unread_counts", { p_user_id: user.id }),
   ]);
 
@@ -28,7 +30,13 @@ export default async function CreatorLayout({ children }: { children: React.Reac
   return (
     <>
       <NotificationListener userId={user.id} role="creator" />
-      <CreatorShell unreadCount={unreadCount}>{children}</CreatorShell>
+      <AppShell
+        role="creator"
+        identity={{ name: realName(userRow?.name, userRow?.email, "Your profile"), photoUrl: profile.profile_photo_url ?? null }}
+        unreadCount={unreadCount}
+      >
+        {children}
+      </AppShell>
     </>
   );
 }

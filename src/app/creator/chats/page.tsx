@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { BrandAvatar } from "@/components/creator/brand-avatar";
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { PageHeader } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { MATCH_STATUS_LABEL, type MatchStatus } from "@/lib/collab";
 import { relativeTime } from "@/lib/formatters";
@@ -90,7 +90,7 @@ export default async function CreatorChatsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <CreatorPageHeader title="Chats" />
+      <PageHeader title="Chats" />
       <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-4">
         <div role="tablist" aria-label="Chats" className="mb-4 grid grid-cols-2 rounded-full border border-line bg-surface p-1">
           {tabs.map((t) => (

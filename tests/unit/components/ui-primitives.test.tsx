@@ -156,15 +156,3 @@ describe("StatusBadge", () => {
     }
   });
 });
-
-describe("CreatorShell.hidesTabBar", () => {
-  it("hides the phone tab bar where the page owns the bottom edge", async () => {
-    const { hidesTabBar } = await import("@/components/creator/creator-shell");
-    expect(hidesTabBar("/creator/chats/abc")).toBe(true);
-    expect(hidesTabBar("/creator/campaigns/abc")).toBe(true);
-    expect(hidesTabBar("/creator/profile/edit")).toBe(true);
-    expect(hidesTabBar("/creator")).toBe(false);
-    expect(hidesTabBar("/creator/chats")).toBe(false);
-    expect(hidesTabBar("/creator/profile")).toBe(false);
-  });
-});

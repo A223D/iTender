@@ -33,7 +33,7 @@ export default async function CreatorChatPage({ params }: { params: Promise<{ ma
   const bp = one(business?.business_profiles as { brand_name?: string; logo_url?: string | null } | null);
 
   return (
-    // Full-height on phones: the tab bar is hidden on chat routes (see CreatorShell).
+    // Full-height on phones: the tab bar is hidden on chat routes (see AppShell).
     <div className="flex h-[100dvh] flex-col lg:h-screen">
       <ChatView
         viewer="creator"

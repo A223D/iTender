@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { AvailabilityToggle } from "@/components/creator/availability-toggle";
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { HeaderSignOut, PageHeader } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CreatorAvatar } from "@/components/ui/creator-avatar";
@@ -23,25 +23,28 @@ export default async function CreatorProfilePage() {
 
   return (
     <>
-      <CreatorPageHeader
+      <PageHeader
         title="Profile"
         action={
-          <Link href="/creator/settings" aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-xl text-fg-muted hover:bg-tile hover:text-fg">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-            </svg>
-          </Link>
+          <div className="flex items-center">
+            <HeaderSignOut />
+            <Link href="/creator/settings" aria-label="Settings" className="flex h-11 w-11 items-center justify-center rounded-xl text-fg-muted hover:bg-tile hover:text-fg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            </Link>
+          </div>
         }
       />
-      <div className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-10 pt-6">
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-10 pt-6">
         <div className="flex items-center gap-4">
           <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full">
             {p.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.photoUrl} alt="" className="h-full w-full object-cover" />
             ) : (
-              <CreatorAvatar name={p.fullName} photoUrl={null} size="xl" />
+              <CreatorAvatar name={p.fullName} photoUrl={null} size="2xl" />
             )}
           </div>
           <div className="min-w-0">

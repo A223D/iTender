@@ -276,11 +276,17 @@ export function ChatView({
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  /** Server time of the newest message on screen (never this device's clock). */
+  const newestRef = useRef(initialMessages.at(-1)?.created_at ?? null);
+
+  // Only counts as read while the chat is actually visible: a chat left open in
+  // a background tab must still show as unread, and still trigger an email.
   const markAsRead = useCallback(async () => {
+    if (document.visibilityState !== "visible" || !newestRef.current) return;
     await supabase.from("match_reads").upsert({
       match_id: match.id,
       user_id: userId,
-      last_read_at: new Date().toISOString(),
+      last_read_at: newestRef.current,
     });
   }, [match.id, userId, supabase]);
 
@@ -292,6 +298,12 @@ export function ChatView({
     // Refresh after marking read so unread badges in the surrounding layout clear.
     markAsRead().then(() => router.refresh());
     scrollToBottom("instant");
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") markAsRead().then(() => router.refresh());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [markAsRead, scrollToBottom, router]);
 
   useEffect(() => {
@@ -312,6 +324,7 @@ export function ChatView({
             }
             return [...prev, msg];
           });
+          newestRef.current = msg.created_at;
           markAsRead();
           scrollToBottom();
         },

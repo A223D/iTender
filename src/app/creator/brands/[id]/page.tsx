@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { BrandAvatar } from "@/components/creator/brand-avatar";
 import { CreatorCampaignCard } from "@/components/creator/campaign-card";
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { PageHeader } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { FEED_CAMPAIGN_SELECT, toFeedCampaign, todayISODate } from "@/lib/feed";
 import { requireRole } from "@/lib/session";
@@ -34,7 +34,7 @@ export default async function CreatorBrandPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <CreatorPageHeader title={name} backHref="/creator" />
+      <PageHeader title={name} backHref="/creator" />
       <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-6">
         <div className="flex items-center gap-4">
           <BrandAvatar name={name} logoUrl={profile?.logo_url ?? null} size={72} className="rounded-2xl" />

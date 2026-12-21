@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ApplyBar, type ApplyState } from "@/components/creator/apply-bar";
 import { BrandAvatar } from "@/components/creator/brand-avatar";
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { PageHeader } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { daysLeft } from "@/lib/dates";
 import { compensationText, deadlineText, FEED_CAMPAIGN_SELECT, toFeedCampaign } from "@/lib/feed";
@@ -45,7 +45,7 @@ export default async function CreatorCampaignPage({ params }: { params: Promise<
 
   return (
     <>
-      <CreatorPageHeader title={c.brandName} backHref="/creator" />
+      <PageHeader title={c.brandName} backHref="/creator" />
       <article className="mx-auto w-full max-w-3xl pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-4 lg:pb-10 lg:pt-4">
         {c.photoUrls[0] ? (
           // eslint-disable-next-line @next/next/no-img-element

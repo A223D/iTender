@@ -155,11 +155,14 @@ async function sendScoutEmail({
   subject,
   content,
   from = FROM,
+  idempotencyKey,
 }: {
   to: string;
   subject: string;
   content: EmailContent;
   from?: string;
+  /** Resend sends at most one email per key within 24 hours. */
+  idempotencyKey?: string;
 }) {
   // Resend reports failures in `error` instead of throwing. Throw, so a refused
   // email shows up in the logs and as a failed webhook rather than vanishing.
@@ -169,7 +172,9 @@ async function sendScoutEmail({
     subject,
     html: renderEmail(content),
     text: textFallback(content),
-  });
+  }, idempotencyKey ? { idempotencyKey } : undefined);
+  // Same key, newer wording: the first version already went out.
+  if (error?.name === "invalid_idempotent_request") return;
   if (error) {
     console.error(`[email] Resend refused "${subject}":`, error.name, error.message);
     throw new Error(`Email not sent: ${error.message}`);
@@ -223,77 +228,88 @@ export async function sendWelcomeEmail(to: string, brandName?: string, role: "cr
   });
 }
 
-export async function sendApplicationEmail({
+/** "Maya", "Maya and Sam", "Maya, Sam and 3 more". */
+function listNames(names: string[]) {
+  if (names.length <= 1) return names[0] ?? "";
+  const shown = names.length <= 3 ? names.slice(0, -1) : names.slice(0, 2);
+  const last = names.length <= 3 ? names.at(-1) : `${names.length - 2} more`;
+  return `${shown.join(", ")} and ${last}`;
+}
+
+/** One email for every applicant since the last one, across all campaigns. */
+export async function sendApplicationsEmail({
   to,
-  creatorName,
-  campaignTitle,
-  dashboardUrl,
+  campaigns,
+  url,
+  idempotencyKey,
 }: {
   to: string;
-  creatorName: string;
-  campaignTitle: string;
-  dashboardUrl: string;
+  campaigns: { title: string; names: string[] }[];
+  url: string;
+  idempotencyKey?: string;
 }) {
-  const safeCreatorName = creatorName.trim() || "A creator";
-  const safeCampaignTitle = campaignTitle.trim() || "your campaign";
+  const total = campaigns.reduce((sum, c) => sum + c.names.length, 0);
+  const single = campaigns.length === 1 ? campaigns[0] : null;
+  const headline = total === 1 ? `${campaigns[0].names[0]} applied` : `${total} new applicants`;
 
   await sendScoutEmail({
     to,
-    subject: `New application on "${safeCampaignTitle}"`,
+    subject: single ? `${headline} ${total === 1 ? "to" : "for"} "${single.title}"` : `${headline} on Scout`,
+    idempotencyKey,
     content: {
-      preheader: `${safeCreatorName} applied to ${safeCampaignTitle}.`,
-      eyebrow: "New application",
-      title: `${safeCreatorName} applied`,
+      preheader: campaigns.map((c) => `${c.title}: ${listNames(c.names)}`).join(" · "),
+      eyebrow: total === 1 ? "New application" : "New applications",
+      title: headline,
       body: [
-        `${safeCreatorName} just applied to "${safeCampaignTitle}".`,
-        "Review their profile, pitch, and social reach before deciding whether to start a match.",
+        ...campaigns.map((c) => `${listNames(c.names)} applied to "${c.title}".`),
+        `Review ${total === 1 ? "their profile and pitch" : "their profiles and pitches"}, then start a chat with ${total === 1 ? "them if they're a" : "anyone who's a"} good fit.`,
       ],
-      action: {
-        label: "Review applicant",
-        href: dashboardUrl,
-      },
-      note: "You are receiving this because you have an active campaign on Scout.",
+      action: { label: total === 1 ? "Review application" : "Review applicants", href: url },
+      note: "We group new applicants into one email, at most once a day. Open Scout any time to see the latest.",
     },
   });
 }
 
+/** One email per chat, covering everything unread. */
 export async function sendMessageEmail({
   to,
   senderName,
   messagePreview,
   chatUrl,
+  unreadCount = 1,
   recipientRole = "business",
+  idempotencyKey,
 }: {
   to: string;
-  /** Creator name or brand name of whoever sent the message. */
+  /** Creator name or brand name of whoever sent the messages. */
   senderName: string;
+  /** The latest unread message. */
   messagePreview: string;
   chatUrl: string;
+  unreadCount?: number;
   recipientRole?: "creator" | "business";
+  idempotencyKey?: string;
 }) {
-  const safeCreatorName = senderName.trim() || "Your collaborator";
-  const cleanPreview = messagePreview.trim();
-  const preview = cleanPreview.length > MESSAGE_PREVIEW_MAX
-    ? `${cleanPreview.slice(0, MESSAGE_PREVIEW_MAX).trimEnd()}...`
-    : cleanPreview;
+  const name = senderName.trim() || "Your collaborator";
+  const text = messagePreview.trim();
+  const preview = text.length > MESSAGE_PREVIEW_MAX ? `${text.slice(0, MESSAGE_PREVIEW_MAX).trimEnd()}...` : text;
+  const what = unreadCount > 1 ? `${unreadCount} messages` : "a message";
 
   await sendScoutEmail({
     to,
     from: recipientRole === "creator" ? CREATOR_FROM : FROM,
-    subject: `${safeCreatorName} sent you a message`,
+    subject: `${name} sent you ${what}`,
+    idempotencyKey,
     content: {
-      preheader: preview ? `${safeCreatorName}: ${preview}` : `${safeCreatorName} sent you a message.`,
-      eyebrow: "New message",
-      title: `${safeCreatorName} sent a message`,
+      preheader: preview ? `${name}: ${preview}` : `${name} sent you ${what}.`,
+      eyebrow: unreadCount > 1 ? "Unread messages" : "Unread message",
+      title: `${name} sent you ${what}`,
       body: [
-        preview ? `"${preview}"` : "You have a new message waiting in Scout.",
+        preview ? `${unreadCount > 1 ? "Latest: " : ""}"${preview}"` : "It's waiting for you in Scout.",
         "Open the conversation to reply and keep the collaboration moving.",
       ],
-      action: {
-        label: "Open conversation",
-        href: chatUrl,
-      },
-      note: `You are receiving this because you are matched with ${safeCreatorName} on Scout.`,
+      action: { label: "Open conversation", href: chatUrl },
+      note: "We won't email you about this chat again until you've opened it.",
     },
   });
 }

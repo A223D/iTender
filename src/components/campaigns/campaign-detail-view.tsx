@@ -801,10 +801,10 @@ export function CampaignDetailView({ campaign, interestedCreators, userId, exist
               </div>
 
               {/* Content + pipeline */}
-              <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+              <div className="flex flex-col gap-8 xl:flex-row xl:items-start">
 
                 {/* Left: info cards */}
-                <div className="min-w-0 flex-1 space-y-4 lg:pb-16">
+                <div className="min-w-0 flex-1 space-y-4 xl:pb-16">
 
                   {/* Mobile moodboard */}
                   {currentImageUrl ? (
@@ -856,13 +856,13 @@ export function CampaignDetailView({ campaign, interestedCreators, userId, exist
                   ) : null}
 
                   {/* Mobile: pipeline */}
-                  <div className="lg:hidden">
+                  <div className="xl:hidden">
                     <CreatorPipeline {...pipelineProps} sticky={false} />
                   </div>
                 </div>
 
                 {/* Right: pipeline (desktop sticky) */}
-                <div className="hidden w-full shrink-0 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-6rem)] lg:w-[420px] lg:overflow-y-auto">
+                <div className="hidden w-full shrink-0 xl:sticky xl:top-6 xl:block xl:max-h-[calc(100vh-6rem)] xl:w-[420px] xl:overflow-y-auto">
                   <CreatorPipeline {...pipelineProps} sticky={true} />
                 </div>
 

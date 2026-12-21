@@ -1,4 +1,4 @@
-import { CreatorPageHeader } from "@/components/creator/creator-shell";
+import { PageHeader } from "@/components/layout/app-shell";
 import { FeedView } from "@/components/creator/feed-view";
 import { FEED_CAMPAIGN_SELECT, rankFeed, toFeedCampaign, todayISODate } from "@/lib/feed";
 import { requireRole } from "@/lib/session";
@@ -30,7 +30,7 @@ export default async function CreatorFeedPage() {
 
   return (
     <>
-      <CreatorPageHeader title="Discover" />
+      <PageHeader title="Discover" />
       <FeedView campaigns={campaigns} preferredCategories={preferredCategories} />
     </>
   );
