@@ -165,7 +165,29 @@ async function sendScoutEmail({
   });
 }
 
-export async function sendWelcomeEmail(to: string, brandName?: string) {
+export async function sendWelcomeEmail(to: string, brandName?: string, role: "creator" | "business" = "business") {
+  if (role === "creator") {
+    await sendScoutEmail({
+      to,
+      subject: `Welcome to ${FROM_NAME}`,
+      content: {
+        preheader: "Your Scout creator account is ready.",
+        eyebrow: "Welcome",
+        title: "Welcome to Scout",
+        body: [
+          "Your creator account is set up. Finish your profile so businesses can see your platforms, categories, and best work.",
+          "Then browse campaigns from local businesses and send a short pitch for the ones you love.",
+        ],
+        action: {
+          label: "Find campaigns",
+          href: `${APP_ORIGIN}/creator`,
+        },
+        note: "Questions? Reply to this email and we will help.",
+      },
+    });
+    return;
+  }
+
   const safeBrandName = brandName?.trim();
   const title = safeBrandName ? `${safeBrandName} is ready for Scout` : "Welcome to Scout";
 
@@ -225,16 +247,17 @@ export async function sendApplicationEmail({
 
 export async function sendMessageEmail({
   to,
-  creatorName,
+  senderName,
   messagePreview,
   chatUrl,
 }: {
   to: string;
-  creatorName: string;
+  /** Creator name or brand name of whoever sent the message. */
+  senderName: string;
   messagePreview: string;
   chatUrl: string;
 }) {
-  const safeCreatorName = creatorName.trim() || "A creator";
+  const safeCreatorName = senderName.trim() || "Your collaborator";
   const cleanPreview = messagePreview.trim();
   const preview = cleanPreview.length > MESSAGE_PREVIEW_MAX
     ? `${cleanPreview.slice(0, MESSAGE_PREVIEW_MAX).trimEnd()}...`
@@ -256,6 +279,41 @@ export async function sendMessageEmail({
         href: chatUrl,
       },
       note: `You are receiving this because you are matched with ${safeCreatorName} on Scout.`,
+    },
+  });
+}
+
+/** Sent to a creator when a business accepts their application. */
+export async function sendMatchEmail({
+  to,
+  businessName,
+  campaignTitle,
+  chatUrl,
+}: {
+  to: string;
+  businessName: string;
+  campaignTitle: string;
+  chatUrl: string;
+}) {
+  const safeBusinessName = businessName.trim() || "A business";
+  const safeCampaignTitle = campaignTitle.trim() || "their campaign";
+
+  await sendScoutEmail({
+    to,
+    subject: `${safeBusinessName} wants to collab with you`,
+    content: {
+      preheader: `${safeBusinessName} accepted your pitch for ${safeCampaignTitle}.`,
+      eyebrow: "New collab",
+      title: "You've been matched",
+      body: [
+        `${safeBusinessName} accepted your pitch for "${safeCampaignTitle}".`,
+        "Say hi, confirm the deliverables and timeline, and get creating.",
+      ],
+      action: {
+        label: "Open chat",
+        href: chatUrl,
+      },
+      note: "You are receiving this because you applied to this campaign on Scout.",
     },
   });
 }

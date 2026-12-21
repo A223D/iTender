@@ -3,7 +3,12 @@ import { NextResponse } from "next/server";
 import { sendMessageEmail } from "@/lib/email";
 import { createServiceClient } from "@/utils/supabase/service";
 import { APP_URL, MESSAGE_PREVIEW_MAX } from "@/lib/app-config";
+import { chatPathFor } from "@/lib/collab";
 
+/**
+ * Supabase DB webhook on `messages` INSERT. Emails the other participant:
+ * creator → business, and business → creator.
+ */
 export async function POST(request: Request) {
   const secret = request.headers.get("x-webhook-secret");
   if (!secret || secret !== process.env.SUPABASE_WEBHOOK_SECRET) {
@@ -35,30 +40,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  if (sender_id !== match.creator_id) {
+  const fromCreator = sender_id === match.creator_id;
+  const fromBusiness = sender_id === match.business_id;
+  if (!fromCreator && !fromBusiness) {
     return NextResponse.json({ ok: true });
   }
 
-  const [businessResult, creatorResult] = await Promise.all([
-    supabase.from("users").select("email").eq("id", match.business_id).single(),
-    supabase.from("users").select("name").eq("id", match.creator_id).single(),
+  const recipientId = fromCreator ? match.business_id : match.creator_id;
+
+  const [recipientResult, senderResult, brandResult] = await Promise.all([
+    supabase.from("users").select("email").eq("id", recipientId).single(),
+    supabase.from("users").select("name").eq("id", sender_id).single(),
+    fromBusiness
+      ? supabase.from("business_profiles").select("brand_name").eq("user_id", sender_id).single()
+      : Promise.resolve({ data: null }),
   ]);
 
-  if (!businessResult.data?.email) {
-    console.error("[webhook/new-message] no email for business:", match.business_id);
+  if (!recipientResult.data?.email) {
+    console.error("[webhook/new-message] no email for recipient:", recipientId);
     return NextResponse.json({ ok: true });
   }
 
-  const creatorName = creatorResult.data?.name ?? "A creator";
+  const senderName =
+    (brandResult.data as { brand_name?: string } | null)?.brand_name ??
+    senderResult.data?.name ??
+    (fromCreator ? "A creator" : "A business");
   const preview = typeof content === "string"
     ? content.slice(0, MESSAGE_PREVIEW_MAX) + (content.length > MESSAGE_PREVIEW_MAX ? "…" : "")
     : "";
 
   await sendMessageEmail({
-    to: businessResult.data.email,
-    creatorName,
+    to: recipientResult.data.email,
+    senderName,
     messagePreview: preview,
-    chatUrl: `${APP_URL}/matches/${match_id}`,
+    chatUrl: `${APP_URL}${chatPathFor(fromCreator ? "business" : "creator", match_id)}`,
   });
 
   return NextResponse.json({ ok: true });

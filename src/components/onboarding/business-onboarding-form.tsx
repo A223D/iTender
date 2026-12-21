@@ -70,7 +70,9 @@ function normalizeWebsiteUrl(value: string) {
 export function BusinessOnboardingForm({ userId, email, name, initialProfile }: Props) {
   const router = useRouter();
   const supabase = createClient();
-  const isEditing = !!initialProfile;
+  // Fixed at first render: router.refresh() after saving brings back a profile,
+  // which would otherwise flip a brand-new business into "updated" wording.
+  const [isEditing] = useState(!!initialProfile);
 
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);

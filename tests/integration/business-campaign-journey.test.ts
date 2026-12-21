@@ -148,7 +148,7 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
   // ── Step 1: Account creation via OAuth callback ───────────────────────────
   it("Step 1 — new business account created; redirected to onboarding", async () => {
     const client = buildServerClient();
-    // signInBusinessUser: 1) users role lookup → none, 2) users insert, 3) business_profiles → none
+    // signInUser: 1) users role lookup → none, 2) users insert, 3) business_profiles → none
     const fromMock = vi.fn()
       .mockReturnValueOnce(qChain({ data: null, error: null }))   // users lookup → new user
       .mockReturnValueOnce(qChain({ data: null, error: null }))   // users upsert (ignoreDuplicates)
@@ -157,32 +157,50 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
 
     vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
 
-    const req = new Request("http://localhost/auth/callback?code=oauth-code-abc");
+    // Signed up from the business sign-up page → role carried in the callback URL
+    const req = new Request("http://localhost/auth/callback?code=oauth-code-abc&role=business");
     const res = await authCallback(req);
 
     // New user → redirected to onboarding
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toContain("/onboarding/business");
+    expect(fromMock.mock.results[1].value.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: BIZ_USER.id, role: "business" }),
+      expect.objectContaining({ ignoreDuplicates: true }),
+    );
 
     // Welcome email fired non-blocking; flush microtasks before asserting
     await Promise.resolve();
-    expect(vi.mocked(sendWelcomeEmail)).toHaveBeenCalledWith(BIZ_USER.email);
+    expect(vi.mocked(sendWelcomeEmail)).toHaveBeenCalledWith(BIZ_USER.email, undefined, "business");
+  });
+
+  // ── Step 1c: Signed in without picking a role → asked to choose ─────────
+  it("Step 1c — a new account without a chosen role is sent to /welcome", async () => {
+    const client = buildServerClient();
+    client.from = vi.fn().mockReturnValueOnce(qChain({ data: null, error: null }));
+    vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
+    vi.mocked(sendWelcomeEmail).mockClear();
+
+    const res = await authCallback(new Request("http://localhost/auth/callback?code=oauth-code-norole"));
+
+    expect(res.headers.get("location")).toMatch(/\/welcome$/);
+    expect(vi.mocked(sendWelcomeEmail)).not.toHaveBeenCalled();
   });
 
   // ── Step 1b: A creator account is refused, not converted ────────────────
-  it("Step 1b — creator account signing in on web is signed out and sent back to /login", async () => {
+  it("Step 1b — one role per email: signing up as a creator with a business email is refused", async () => {
     const client = buildServerClient();
     const signOut = vi.fn().mockResolvedValue({ error: null });
     (client.auth as Record<string, unknown>).signOut = signOut;
-    const usersLookup = qChain({ data: { role: "creator" }, error: null });
+    const usersLookup = qChain({ data: { role: "business" }, error: null });
     client.from = vi.fn().mockReturnValueOnce(usersLookup);
     vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
     vi.mocked(sendWelcomeEmail).mockClear();
 
-    const res = await authCallback(new Request("http://localhost/auth/callback?code=oauth-code-creator"));
+    const res = await authCallback(new Request("http://localhost/auth/callback?code=oauth-code-creator&role=creator"));
 
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toContain("/login?error=creator_account");
+    expect(res.headers.get("location")).toContain("/login?error=role_conflict&existing=business");
     expect(signOut).toHaveBeenCalledOnce();
     expect(usersLookup.upsert).not.toHaveBeenCalled();
     expect(vi.mocked(sendWelcomeEmail)).not.toHaveBeenCalled();
@@ -206,6 +224,7 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
     expect(vi.mocked(sendWelcomeEmail)).toHaveBeenCalledWith(
       BIZ_USER.email,
       undefined,
+      "business",
     );
   });
 
@@ -347,7 +366,7 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
 
     const emailArgs = vi.mocked(sendMessageEmail).mock.calls[0][0];
     expect(emailArgs.to).toBe(BIZ_USER.email);
-    expect(emailArgs.creatorName).toBe("Jane Doe");
+    expect(emailArgs.senderName).toBe("Jane Doe");
     expect(emailArgs.messagePreview).toBe(MESSAGE);
     expect(emailArgs.chatUrl).toContain(MATCH_ID);
   });

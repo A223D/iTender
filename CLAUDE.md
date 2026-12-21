@@ -16,7 +16,9 @@ No test suite is configured.
 
 ## What This App Is
 
-**Scout** — a marketplace connecting small businesses with micro-influencer creators for paid and in-kind collaborations. Two distinct user types: **businesses** (post campaigns, review applicants, message matched creators) and **creators** (discover campaigns, apply, chat with businesses).
+**Scout** — a marketplace connecting small businesses with micro-influencer creators for paid and in-kind collaborations. Two distinct user types, both on this web app: **businesses** (post campaigns, review applicants, message matched creators) and **creators** (discover campaigns, apply with a pitch, chat, deliver, rate). The creator side is **mobile-first**. The old Flutter mobile app (`ambe`) is retired; it shared this Supabase project.
+
+**One role per account.** An email is either a creator or a business (`users.role`), chosen at sign-up and never changed; switching means deleting the account. Rules live in [src/lib/roles.ts](src/lib/roles.ts).
 
 ## Architecture
 
@@ -32,11 +34,21 @@ Three separate clients — always use the right one:
 
 ### Auth Flow
 
-Login → Google OAuth or Email OTP → `/auth/callback` → `signInBusinessUser()` in [src/lib/user-auth.ts](src/lib/user-auth.ts) → creator accounts are signed out (the web app is business-only; never convert them), new accounts get a `users` row, then `/dashboard` if a business profile exists, else `/onboarding/business`.
+`/login` (email OTP; `?role=creator|business` opens sign-up with the role picked) → `signInUser()` in [src/lib/user-auth.ts](src/lib/user-auth.ts) (also used by `/auth/callback`):
+- existing role + different pick → signed out, `/login?error=role_conflict&existing=…`
+- no role + pick → `users` row created with that role
+- no role + no pick → `/welcome` to choose
+- then home (`/creator` or `/dashboard`) or onboarding (`/onboarding/creator|business`).
+
+`/home` redirects any signed-in user by role. Each area's layouts call `requireRole()` ([src/lib/session.ts](src/lib/session.ts)) so creators can't open business pages and vice versa.
+
+### Creator Portal
+
+Routes under `src/app/creator/` (feed, `campaigns/[id]`, `brands/[id]`, `chats`, `chats/[matchId]`, `profile`, `profile/edit`, `settings`) plus `/onboarding/creator`. Shell with phone tab bar/desktop sidebar: [src/components/creator/creator-shell.tsx](src/components/creator/creator-shell.tsx). Rules: feed ordering [src/lib/feed.ts](src/lib/feed.ts), profile/pitch validation [src/lib/creator-profile.ts](src/lib/creator-profile.ts), delivery/rating [src/lib/collab.ts](src/lib/collab.ts). The chat ([src/components/matches/chat-view.tsx](src/components/matches/chat-view.tsx)) is shared by both roles. Applying = `swipes` row (`direction`, `pitch`); accepting = `matches` row.
 
 ### Launch Mode
 
-[src/lib/launch.ts](src/lib/launch.ts) controls how open the app is. `NEXT_PUBLIC_APP_OPEN=true` sends business CTAs and `/signup` to `/login` and makes `/waitlist` creator-only; off = waitlist mode. `NEXT_PUBLIC_PUBLISH_REQUIRES_COUPON=true` requires a 100% coupon to publish (default: free). Use `getStartedHref()` / `canPublishCampaign()` instead of hard-coding destinations or rules.
+[src/lib/launch.ts](src/lib/launch.ts) controls how open the app is. `NEXT_PUBLIC_APP_OPEN` (businesses) and `NEXT_PUBLIC_CREATORS_OPEN` (creators) open sign-up per role; closed roles go to `/waitlist`, which is retired (redirects to `/login`) when both are open. `NEXT_PUBLIC_PUBLISH_REQUIRES_COUPON=true` requires a 100% coupon to publish (default: free). Use `getStartedHref()` / `canPublishCampaign()` instead of hard-coding destinations or rules.
 
 User role is stored in the `users` table (`role: 'business' | 'creator'`). The audience/role toggle on the homepage uses a `scout_audience` cookie, handled in [src/lib/audience.ts](src/lib/audience.ts).
 

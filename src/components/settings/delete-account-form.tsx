@@ -8,13 +8,34 @@ import { buttonVariants } from "@/components/ui/button";
 
 type State = "idle" | "modal-open" | "deleting" | "error";
 
+const DELETED_ITEMS = {
+  business: [
+    "Your brand profile and logo",
+    "All campaigns and uploaded images",
+    "All creator matches and conversations",
+    "All messages",
+    "Your account and login access",
+  ],
+  creator: [
+    "Your creator profile, photo and gallery",
+    "All applications and pitches",
+    "All collabs and conversations",
+    "All messages",
+    "Your account and login access",
+  ],
+} as const;
+
 export function DeleteAccountForm({
   userId,
-  brandName,
+  confirmText,
+  role = "business",
 }: {
   userId: string;
-  brandName: string;
+  /** Text the person must type to confirm (brand name or their name). */
+  confirmText: string;
+  role?: "creator" | "business";
 }) {
+  const brandName = confirmText;
   const router = useRouter();
   const [state, setState] = useState<State>("idle");
   const [confirmInput, setConfirmInput] = useState("");
@@ -99,13 +120,7 @@ export function DeleteAccountForm({
 
             {/* What gets deleted */}
             <ul className="mb-6 space-y-2 rounded-2xl bg-tile px-5 py-4 text-sm text-fg-muted">
-              {[
-                "Your brand profile and logo",
-                "All campaigns and uploaded images",
-                "All creator matches and conversations",
-                "All messages",
-                "Your account and login access",
-              ].map((item) => (
+              {DELETED_ITEMS[role].map((item) => (
                 <li key={item} className="flex items-center gap-2.5">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg-subtle" />
                   {item}

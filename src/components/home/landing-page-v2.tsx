@@ -225,7 +225,7 @@ const SHOWCASE: Record<Audience, ShowcaseItem[]> = {
     {
       tag: "01 — DISCOVER",
       h: "Discover opportunities tailored to you",
-      bullets: ["Download the Scout app", "Build your creator profile", "Browse campaigns ranked by fit"],
+      bullets: ["Create your free creator profile on the web", "Add your platforms, categories, and best work", "Browse campaigns ranked by fit"],
       art: () => <MockupPhoneDiscover />,
     },
     {
@@ -275,7 +275,7 @@ function Showcase({ aud, setAud }: { aud: Audience; setAud: (a: Audience) => voi
       <Container>
         <SectionHeading title="How it works">
           {aud === "creator" ? (
-            <><strong className="text-fg">The creator app.</strong> Everything you need, in your pocket.</>
+            <><strong className="text-fg">The creator portal.</strong> Everything you need, right from your phone.</>
           ) : (
             <><strong className="text-fg">The business workspace.</strong> Everything you need, on the big screen.</>
           )}

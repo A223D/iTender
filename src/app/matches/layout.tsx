@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 
 import { MatchesPanelShell } from "@/components/matches/matches-panel-shell";
 import type { MatchGroup, MatchItem } from "@/components/matches/matches-list";
-import { createClient } from "@/utils/supabase/server";
 import { type RawMatchRow, extractProfilePhoto } from "@/types/models";
 import { NO_INDEX_METADATA } from "@/lib/seo";
+import { requireRole } from "@/lib/session";
 
 export const metadata: Metadata = {
   ...NO_INDEX_METADATA,
@@ -15,13 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function MatchesLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  // Business-only area: creators are sent to their own home.
+  const { supabase, user } = await requireRole("business");
 
   const [{ data: matchesRaw }, { data: unreadData }] = await Promise.all([
     supabase

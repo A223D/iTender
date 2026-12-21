@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import type { Audience } from "@/lib/audience";
-import { getStartedHref, launchConfig } from "@/lib/launch";
+import { getStartedHref, waitlistAudiences } from "@/lib/launch";
 import {
   Nav,
   Footer,
@@ -18,8 +18,9 @@ import { storeAudience, useStoredAudience } from "@/components/home/use-stored-a
 
 export function WaitlistPageContent({ initialAudience }: { initialAudience?: Audience }) {
   const router = useRouter();
-  // When the business app is open this page only collects creators.
-  const creatorsOnly = launchConfig.appOpen;
+  // Only roles that are still closed are collected here.
+  const open = waitlistAudiences();
+  const onlyRole: WaitlistRole | null = open.length === 1 ? getWaitlistRole(open[0]) : null;
   // A ?role= in the URL wins; otherwise use the visitor's saved audience.
   const storedAudience = useStoredAudience("creator");
   const [chosenAudience, setChosenAudience] = useState<Audience | null>(initialAudience ?? null);
@@ -46,7 +47,7 @@ export function WaitlistPageContent({ initialAudience }: { initialAudience?: Aud
     <>
       <Nav aud={aud} onGetStarted={onGetStarted} homeHref="/" sectionPrefix="/" />
       <main>
-        <WaitlistSection selectedRole={waitlistRole} onRoleChange={setRoleOverride} creatorsOnly={creatorsOnly} />
+        <WaitlistSection selectedRole={waitlistRole} onRoleChange={setRoleOverride} onlyRole={onlyRole} />
       </main>
       <Footer
         onGetStarted={onGetStarted}

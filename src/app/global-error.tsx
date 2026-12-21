@@ -60,7 +60,7 @@ export default function GlobalError({
             Try again
           </button>
           <a
-            href="/dashboard"
+            href="/home"
             style={{
               padding: "10px 24px",
               borderRadius: 999,
@@ -71,7 +71,7 @@ export default function GlobalError({
               textDecoration: "none",
             }}
           >
-            Go to Dashboard →
+            Go to my home →
           </a>
         </div>
         {error.digest ? (

@@ -5,7 +5,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ScoutLogo } from "@/components/ui/scout-logo";
 import type { Audience } from "@/lib/audience";
-import { BUSINESS_SIGN_IN_PATH, launchConfig } from "@/lib/launch";
+import { isAudienceOpen, launchConfig, signInHref, signUpHref } from "@/lib/launch";
 import { cn } from "@/lib/utils";
 
 export type WaitlistRole = "creator" | "brand";
@@ -131,9 +131,15 @@ export function Nav({
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => onGetStarted("business")}>
-            Business login
-          </Button>
+          {launchConfig.appOpen || launchConfig.creatorsOpen ? (
+            <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+              <a href={signInHref()}>Log in</a>
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" className="hidden sm:inline-flex" onClick={() => onGetStarted("business")}>
+              Business login
+            </Button>
+          )}
           <Button size="sm" className="hidden lg:inline-flex" onClick={() => onGetStarted(aud)}>
             Get started
           </Button>
@@ -170,9 +176,15 @@ export function Nav({
             ))}
           </nav>
           <div className="mt-auto flex flex-col gap-2.5">
-            <Button variant="outline" fullWidth onClick={() => { onGetStarted("business"); close(); }}>
-              Business login
-            </Button>
+            {launchConfig.appOpen || launchConfig.creatorsOpen ? (
+              <Button asChild variant="outline" fullWidth>
+                <a href={signInHref()} onClick={close}>Log in</a>
+              </Button>
+            ) : (
+              <Button variant="outline" fullWidth onClick={() => { onGetStarted("business"); close(); }}>
+                Business login
+              </Button>
+            )}
             <Button fullWidth onClick={() => { onGetStarted(aud); close(); }}>
               Get started
             </Button>
@@ -217,12 +229,12 @@ function RoleOption({ value, label, checked, onSelect }: { value: WaitlistRole; 
 export function WaitlistSection({
   selectedRole,
   onRoleChange,
-  creatorsOnly = false,
+  onlyRole = null,
 }: {
   selectedRole: WaitlistRole;
   onRoleChange: (role: WaitlistRole) => void;
-  /** When the business app is open, the waitlist is for creators only. */
-  creatorsOnly?: boolean;
+  /** When one side is open, the waitlist only collects the other side. */
+  onlyRole?: WaitlistRole | null;
 }) {
   const [form, setForm] = useState<WaitlistFormState>(initialWaitlistForm);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
@@ -274,7 +286,7 @@ export function WaitlistSection({
     setForm(initialWaitlistForm);
   }
 
-  const isCreator = creatorsOnly || selectedRole === "creator";
+  const isCreator = onlyRole ? onlyRole === "creator" : selectedRole === "creator";
   const isSubmitting = status === "submitting";
 
   return (
@@ -295,7 +307,7 @@ export function WaitlistSection({
               Join the Paid Collab Pool
             </h1>
             <p className="mt-2 max-w-[44ch] text-pretty text-[clamp(15px,1.5vw,19px)] leading-relaxed text-fg-muted sm:mt-5">
-              {creatorsOnly
+              {onlyRole === "creator"
                 ? "The Scout creator app is on its way. Tell us a bit about yourself and we'll let you know as soon as paid collabs open for creators."
                 : "Be among the first to try Scout paid collabs. Tell us a bit about yourself so we can bring the right creators and businesses onto the platform as we grow."}
             </p>
@@ -348,11 +360,11 @@ export function WaitlistSection({
               </Field>
             </div>
 
-            {creatorsOnly ? (
+            {onlyRole ? (
               <p className="m-0 rounded-xl border border-line bg-surface px-3.5 py-3 text-[13px] leading-snug text-fg-muted">
-                Are you a business?{" "}
-                <a href={BUSINESS_SIGN_IN_PATH} className="font-semibold text-fg underline underline-offset-2">
-                  Scout for Business is open — sign in to start a campaign
+                {onlyRole === "creator" ? "Are you a business? " : "Are you a creator? "}
+                <a href={signUpHref(onlyRole === "creator" ? "business" : "creator")} className="font-semibold text-fg underline underline-offset-2">
+                  {onlyRole === "creator" ? "Scout for Business is open — create an account" : "Scout for creators is open — create an account"}
                 </a>
                 .
               </p>
@@ -470,13 +482,13 @@ export function Footer({
             <p className="mt-3 max-w-[36ch] text-[13px] leading-relaxed text-fg-muted">The link between creators and businesses.</p>
           </div>
           <FooterColumn title="Creators">
-            <li><button type="button" className={footerLinkClass} onClick={() => onGetStarted("creator")}>Join creator waitlist</button></li>
+            <li><button type="button" className={footerLinkClass} onClick={() => onGetStarted("creator")}>{isAudienceOpen("creator") ? "Join as a creator" : "Join creator waitlist"}</button></li>
             <li><button type="button" className={footerLinkClass} onClick={() => onShowHowItWorks("creator")}>How it works</button></li>
           </FooterColumn>
           <FooterColumn title="Businesses">
             <li>
               <button type="button" className={footerLinkClass} onClick={() => onGetStarted("business")}>
-                {launchConfig.appOpen ? "Start a campaign" : "Join business waitlist"}
+                {isAudienceOpen("business") ? "Start a campaign" : "Join business waitlist"}
               </button>
             </li>
             <li><button type="button" className={footerLinkClass} onClick={() => onShowHowItWorks("business")}>How it works</button></li>

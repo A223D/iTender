@@ -14,3 +14,9 @@ toDo.md
 .ignore/
 design.md
 knowledge.md
+
+# Waitlist exports contain personal data (scripts/export-waitlist.mjs)
+waitlist*.csv
+
+# Local database backups (personal data)
+backups/

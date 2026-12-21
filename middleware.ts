@@ -1,7 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_ROUTES = ["/dashboard", "/campaigns", "/onboarding/business", "/matches", "/creators", "/settings"];
+// Signed-in only. Which *role* may use each area is enforced in the layouts (src/lib/session.ts).
+const PROTECTED_ROUTES = [
+  "/dashboard",
+  "/campaigns",
+  "/onboarding",
+  "/matches",
+  "/creators",
+  "/creator",
+  "/settings",
+  "/welcome",
+];
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -36,8 +46,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
+  // Signed-in users skip the login page; /home routes them by role.
   if (request.nextUrl.pathname === "/login" && user) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/home", request.url));
   }
 
   return supabaseResponse;

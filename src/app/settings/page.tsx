@@ -110,7 +110,7 @@ export default async function SettingsPage() {
                   Permanently delete your brand profile, all campaigns, creator matches, messages,
                   and uploaded files. Your login access will be removed. This cannot be undone.
                 </p>
-                <DeleteAccountForm userId={user.id} brandName={profile.brand_name} />
+                <DeleteAccountForm userId={user.id} confirmText={profile.brand_name} role="business" />
               </div>
             </section>
 

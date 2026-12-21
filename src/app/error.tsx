@@ -51,10 +51,10 @@ export default function Error({
             Try again
           </button>
           <Link
-            href="/dashboard"
+            href="/home"
             className="rounded-full surface px-6 py-2.5 text-sm font-bold text-fg transition hover:opacity-80 active:scale-95"
           >
-            Go to Dashboard →
+            Go to my home →
           </Link>
         </div>
 

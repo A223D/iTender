@@ -2,12 +2,19 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { sendWelcomeEmail } from "@/lib/email";
+import { isRole, ROLE_CONFLICT_ERROR } from "@/lib/roles";
 import { createClient } from "@/utils/supabase/server";
-import { CREATOR_ACCOUNT_ERROR, postAuthRedirect, signInBusinessUser } from "@/lib/user-auth";
+import { postSignInPath, signInUser } from "@/lib/user-auth";
 
+/**
+ * OAuth / magic-link return. `?role=creator|business` carries the role picked
+ * on the sign-in page (absent for plain "sign in").
+ */
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
+  const requested = searchParams.get("role");
+  const requestedRole = isRole(requested) ? requested : null;
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
@@ -31,20 +38,20 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/login?error=no_user`);
   }
 
-  const result = await signInBusinessUser(supabase, user);
+  const result = await signInUser(supabase, user, requestedRole);
 
-  // Creator accounts (mobile app) can't use the business web app: sign out, explain on /login.
-  if (result.kind === "creator") {
+  // One role per email: refuse, sign out, and explain on /login.
+  if (result.kind === "conflict") {
     await supabase.auth.signOut();
-    return NextResponse.redirect(`${origin}/login?error=${CREATOR_ACCOUNT_ERROR}`);
+    return NextResponse.redirect(`${origin}/login?error=${ROLE_CONFLICT_ERROR}&existing=${result.existingRole}`);
   }
 
   // Brand-new account: send the welcome email once (fire-and-forget, never block the redirect)
-  if (result.isNewUser && user.email) {
-    sendWelcomeEmail(user.email).catch((e) =>
+  if (result.kind === "ok" && result.isNewUser && user.email) {
+    sendWelcomeEmail(user.email, undefined, result.role).catch((e) =>
       console.error("[auth/callback] welcome email failed:", e),
     );
   }
 
-  return NextResponse.redirect(`${origin}${postAuthRedirect(result.hasProfile)}`);
+  return NextResponse.redirect(`${origin}${postSignInPath(result)}`);
 }

@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { postAuthRedirect, signInBusinessUser } from "@/lib/user-auth";
+import { postSignInPath, signInUser } from "@/lib/user-auth";
 
 /**
- * Minimal in-memory stand-in for the two Supabase queries signInBusinessUser
- * makes. Records every upsert so tests can assert nothing was overwritten.
+ * In-memory stand-in for the queries signInUser makes. Records writes so
+ * tests can assert nothing existing was overwritten.
  */
-function fakeSupabase({ userRow, hasProfile }: { userRow: { role: string } | null; hasProfile: boolean }) {
-  const upserts: { table: string; row: Record<string, unknown>; options: unknown }[] = [];
+function fakeSupabase({ userRow, profiles = [] }: { userRow: { role: string } | null; profiles?: string[] }) {
+  const writes: { table: string; op: "upsert" | "update"; row: Record<string, unknown>; options?: unknown }[] = [];
 
   const query = (table: string) => {
     const chain = {
@@ -16,64 +16,89 @@ function fakeSupabase({ userRow, hasProfile }: { userRow: { role: string } | nul
       eq: () => chain,
       single: async () => {
         if (table === "users") return { data: userRow, error: userRow ? null : { code: "PGRST116" } };
-        if (table === "business_profiles") return { data: hasProfile ? { user_id: "u1" } : null, error: null };
-        return { data: null, error: null };
+        return { data: profiles.includes(table) ? { user_id: "u1" } : null, error: null };
       },
       upsert: async (row: Record<string, unknown>, options: unknown) => {
-        upserts.push({ table, row, options });
+        writes.push({ table, op: "upsert", row, options });
         return { data: null, error: null };
+      },
+      update: (row: Record<string, unknown>) => {
+        writes.push({ table, op: "update", row });
+        return { eq: async () => ({ data: null, error: null }) };
       },
     };
     return chain;
   };
 
-  return { client: { from: query } as unknown as SupabaseClient, upserts };
+  return { client: { from: query } as unknown as SupabaseClient, writes };
 }
 
-const USER = { id: "u1", email: "owner@bloom.cafe", user_metadata: { full_name: "Maya Okafor" } };
+const USER = { id: "u1", email: "maya@example.com", user_metadata: { full_name: "Maya Okafor" } };
 
-describe("signInBusinessUser", () => {
-  it("creates a business row for a brand-new account and sends it to onboarding", async () => {
-    const { client, upserts } = fakeSupabase({ userRow: null, hasProfile: false });
+describe("signInUser", () => {
+  it("creates a creator account when a new person signs up as a creator", async () => {
+    const { client, writes } = fakeSupabase({ userRow: null });
+    const result = await signInUser(client, USER, "creator");
 
-    const result = await signInBusinessUser(client, USER);
+    expect(result).toEqual({ kind: "ok", role: "creator", hasProfile: false, isNewUser: true });
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ table: "users", op: "upsert", row: { id: "u1", role: "creator", name: "Maya Okafor" } });
+    expect(writes[0].options).toMatchObject({ onConflict: "id", ignoreDuplicates: true });
+  });
 
-    expect(result).toEqual({ kind: "business", hasProfile: false, isNewUser: true });
-    expect(upserts).toHaveLength(1);
-    expect(upserts[0].table).toBe("users");
-    expect(upserts[0].row).toMatchObject({ id: "u1", role: "business", name: "Maya Okafor", email: "owner@bloom.cafe" });
-    // Never overwrite a row that appeared concurrently.
-    expect(upserts[0].options).toMatchObject({ onConflict: "id", ignoreDuplicates: true });
+  it("creates a business account when a new person signs up as a business", async () => {
+    const { client, writes } = fakeSupabase({ userRow: null });
+    const result = await signInUser(client, USER, "business");
+    expect(result).toMatchObject({ kind: "ok", role: "business", isNewUser: true });
+    expect(writes[0].row).toMatchObject({ role: "business" });
+  });
+
+  it("upgrades a 'pending' row from the old mobile app instead of inserting", async () => {
+    const { client, writes } = fakeSupabase({ userRow: { role: "pending" } });
+    const result = await signInUser(client, USER, "creator");
+    expect(result).toMatchObject({ kind: "ok", role: "creator", isNewUser: true });
+    expect(writes).toEqual([{ table: "users", op: "update", row: { role: "creator" } }]);
+  });
+
+  it("signs an existing creator in without writing anything", async () => {
+    const { client, writes } = fakeSupabase({ userRow: { role: "creator" }, profiles: ["creator_profiles"] });
+    const result = await signInUser(client, USER, null);
+    expect(result).toEqual({ kind: "ok", role: "creator", hasProfile: true, isNewUser: false });
+    expect(writes).toEqual([]);
+  });
+
+  it("checks the profile table that matches the role", async () => {
+    const { client } = fakeSupabase({ userRow: { role: "business" }, profiles: ["creator_profiles"] });
+    const result = await signInUser(client, USER, null);
+    expect(result).toMatchObject({ role: "business", hasProfile: false });
+  });
+
+  it("refuses the other role for an existing account, without converting it", async () => {
+    const { client, writes } = fakeSupabase({ userRow: { role: "business" } });
+    const result = await signInUser(client, USER, "creator");
+    expect(result).toEqual({ kind: "conflict", existingRole: "business" });
+    expect(writes).toEqual([]);
+  });
+
+  it("asks a brand-new person who didn't pick a role to choose one", async () => {
+    const { client, writes } = fakeSupabase({ userRow: null });
+    expect(await signInUser(client, USER, null)).toEqual({ kind: "choose_role" });
+    expect(writes).toEqual([]);
   });
 
   it("falls back to the email prefix when there is no display name", async () => {
-    const { client, upserts } = fakeSupabase({ userRow: null, hasProfile: false });
-    await signInBusinessUser(client, { id: "u1", email: "hello@shop.co", user_metadata: {} });
-    expect(upserts[0].row).toMatchObject({ name: "hello" });
-  });
-
-  it("does not touch an existing business row (keeps the onboarding brand name)", async () => {
-    const { client, upserts } = fakeSupabase({ userRow: { role: "business" }, hasProfile: true });
-
-    const result = await signInBusinessUser(client, USER);
-
-    expect(result).toEqual({ kind: "business", hasProfile: true, isNewUser: false });
-    expect(upserts).toEqual([]);
-  });
-
-  it("refuses creator accounts without converting them to business", async () => {
-    const { client, upserts } = fakeSupabase({ userRow: { role: "creator" }, hasProfile: false });
-
-    const result = await signInBusinessUser(client, USER);
-
-    expect(result).toEqual({ kind: "creator" });
-    expect(upserts).toEqual([]);
+    const { client, writes } = fakeSupabase({ userRow: null });
+    await signInUser(client, { id: "u1", email: "hello@shop.co", user_metadata: {} }, "business");
+    expect(writes[0].row).toMatchObject({ name: "hello" });
   });
 });
 
-describe("postAuthRedirect", () => {
-  it("sends users with a profile to the dashboard and others to onboarding", () => {
-    expect(postAuthRedirect(true)).toBe("/dashboard");
-    expect(postAuthRedirect(false)).toBe("/onboarding/business");
+describe("postSignInPath", () => {
+  it("routes by role and onboarding state", () => {
+    expect(postSignInPath({ kind: "ok", role: "creator", hasProfile: true, isNewUser: false })).toBe("/creator");
+    expect(postSignInPath({ kind: "ok", role: "creator", hasProfile: false, isNewUser: true })).toBe("/onboarding/creator");
+    expect(postSignInPath({ kind: "ok", role: "business", hasProfile: true, isNewUser: false })).toBe("/dashboard");
+    expect(postSignInPath({ kind: "ok", role: "business", hasProfile: false, isNewUser: false })).toBe("/onboarding/business");
+    expect(postSignInPath({ kind: "choose_role" })).toBe("/welcome");
   });
 });
