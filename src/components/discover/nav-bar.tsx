@@ -7,7 +7,9 @@ import { HomeAudienceSwitcher } from "@/components/home/home-audience-switcher";
 import { ScoutMark } from "@/components/ui/scout-logo";
 import type { Audience } from "@/lib/audience";
 
-const appNavLinks = [{ href: "/", label: "Home" }];
+import { PUBLIC_NAV } from "@/components/public/public-links";
+
+const appNavLinks = PUBLIC_NAV;
 
 type NavBarProps = {
   initialAudience?: Audience | null;
@@ -30,16 +32,16 @@ export function NavBar({ initialAudience = null }: NavBarProps) {
           </span>
         </Link>
 
-        <div className="flex flex-wrap items-center justify-end gap-4 sm:gap-6">
-          <nav aria-label="Primary navigation" className="flex items-center gap-6">
+        <div className="flex w-full min-w-0 flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-6">
+          <nav aria-label="Primary navigation" className="-mx-4 flex min-w-0 items-center gap-5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             {appNavLinks.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`text-sm font-semibold transition-colors hover:text-fg ${isActive ? "text-fg" : "text-fg-muted"}`}
+                  className={`whitespace-nowrap text-sm font-semibold transition-colors hover:text-fg ${isActive ? "text-fg" : "text-fg-muted"}`}
                 >
                   {link.label}
                 </Link>

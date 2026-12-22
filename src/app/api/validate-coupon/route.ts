@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/utils/supabase/server";
+import { createServiceClient } from "@/utils/supabase/service";
 
 export async function POST(request: Request) {
   const cookieStore = await cookies();
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ valid: false, error: "No code provided" }, { status: 400 });
   }
 
-  const { data: coupon, error } = await supabase
+  // Coupons are server-only: users can never list the codes.
+  const { data: coupon, error } = await createServiceClient()
     .from("coupons")
     .select("discount, max_uses, uses_count, expires_at")
     .eq("code", code)

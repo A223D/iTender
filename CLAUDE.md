@@ -50,6 +50,8 @@ Routes under `src/app/creator/` (feed, `campaigns/[id]`, `brands/[id]`, `chats`,
 
 [src/lib/launch.ts](src/lib/launch.ts) controls how open the app is. `NEXT_PUBLIC_APP_OPEN` (businesses) and `NEXT_PUBLIC_CREATORS_OPEN` (creators) open sign-up per role; closed roles go to `/waitlist`, which is retired (redirects to `/login`) when both are open. `NEXT_PUBLIC_PUBLISH_REQUIRES_COUPON=true` requires a 100% coupon to publish (default: free). Use `getStartedHref()` / `canPublishCampaign()` instead of hard-coding destinations or rules.
 
+**Publishing is server-only.** The database refuses campaigns created (or set live) by users directly; the wizard calls `POST /api/campaigns/publish`, which runs `publish_campaign()` ([migration](supabase/migrations/20261221150000_coupon_paywall.sql)) to check and spend the coupon in one transaction. Coupons are readable only by the server.
+
 User role is stored in the `users` table (`role: 'business' | 'creator'`). The audience/role toggle on the homepage uses a `scout_audience` cookie, handled in [src/lib/audience.ts](src/lib/audience.ts).
 
 ### Key Data Models
@@ -74,7 +76,7 @@ Always open channels with `openLiveChannel()` ([src/lib/live-channel.ts](src/lib
 ### API Routes
 
 Located in [src/app/api/](src/app/api/):
-- `send-welcome` / `validate-coupon` / `redeem-coupon` — business logic endpoints
+- `send-welcome` / `validate-coupon` / `campaigns/publish` — business logic endpoints
 - `users/delete` — cascading account deletion via service-role client
 - `webhooks/supabase/new-match` — DB webhook on `matches` INSERT; emails the creator at once
 - `cron/email-notices` — called every 5 minutes by a Supabase job; sends the grouped message and application emails
@@ -89,7 +91,7 @@ A trigger on `auth.users` creates the `users` row at sign-up with role `pending`
 
 Shared SEO constants and helpers live in [src/lib/seo.ts](src/lib/seo.ts). The root layout declares global metadata, app icons, manifest, OpenGraph/Twitter defaults, Apple web app metadata, and Organization/WebSite/WebApplication JSON-LD. Metadata routes are [src/app/robots.ts](src/app/robots.ts), [src/app/sitemap.ts](src/app/sitemap.ts), and [src/app/manifest.ts](src/app/manifest.ts).
 
-Public metadata overrides exist on `/waitlist` and `/discover-campaigns`. Private/auth route groups use layout-level noindex metadata for admin, campaigns, creators, dashboard, login, matches, onboarding, and settings. Production canonical, sitemap, and robots URLs depend on `NEXT_PUBLIC_APP_URL` being set to the real domain.
+Public, indexable pages: `/`, `/discover-campaigns` (+ `/discover-campaigns/[id]` with JobPosting data), `/for-creators`, `/for-businesses`, `/help` (FAQPage), and `/influencer-marketing/[city]` (only for cities in `CANADIAN_CITIES` that have live campaigns; otherwise 404). They use `PublicPage` ([src/components/public/public-page.tsx](src/components/public/public-page.tsx)); data in [src/lib/public-campaigns.ts](src/lib/public-campaigns.ts). The sitemap lists them all. `APP_URL`/`SITE_URL` go through `siteOrigin()`, which never returns a `*.vercel.app` address, and middleware redirects production `*.vercel.app` traffic to www.getscout.now. `GOOGLE_SITE_VERIFICATION` adds the Search Console tag; `NEXT_PUBLIC_SUPPORT_EMAIL` shows a support address (hidden when unset). `/waitlist` is retired: it redirects to sign-up (creator when no role is given). Private/auth route groups use layout-level noindex metadata for admin, campaigns, creators, dashboard, login, matches, onboarding, and settings. Production canonical, sitemap, and robots URLs depend on `NEXT_PUBLIC_APP_URL` being set to the real domain.
 
 ### Path Alias
 

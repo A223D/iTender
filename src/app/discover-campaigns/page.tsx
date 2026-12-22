@@ -82,6 +82,7 @@ export default async function DiscoverCampaignsPage() {
   return (
     <main className="min-h-screen lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
       <NavBar initialAudience={selectedAudience} />
+      <h1 className="sr-only">Open creator campaigns from local businesses in Canada</h1>
       <CampaignBoard initialCampaigns={campaigns} />
     </main>
   );

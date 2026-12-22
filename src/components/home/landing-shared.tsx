@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_NAV } from "@/components/public/public-links";
 import { type FormEvent, type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -108,7 +109,7 @@ export function Nav({
   const links = [
     { href: `${sectionPrefix}#why`, label: "Why Scout?" },
     { href: `${sectionPrefix}#showcase`, label: "How it works" },
-    { href: "/waitlist", label: "Waitlist" },
+    { href: "/discover-campaigns", label: "Discover campaigns" },
   ];
 
   return (
@@ -493,9 +494,9 @@ export function Footer({
             </li>
             <li><button type="button" className={footerLinkClass} onClick={() => onShowHowItWorks("business")}>How it works</button></li>
           </FooterColumn>
-          <FooterColumn title="Company">
-            {["Pricing", "Help", "Privacy", "Terms"].map((label) => (
-              <li key={label}><a href="#" className={footerLinkClass}>{label}</a></li>
+          <FooterColumn title="Explore">
+            {PUBLIC_NAV.map((link) => (
+              <li key={link.href}><a href={link.href} className={footerLinkClass}>{link.label}</a></li>
             ))}
           </FooterColumn>
         </div>

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { SUPPORT_EMAIL } from "@/lib/app-config";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -190,40 +191,33 @@ export function CampaignBuilderForm({ userId }: { userId: string }) {
         }
       }
 
-      const appliedCode = coupon.status === "valid" ? couponInput.trim().toUpperCase() : null;
+      const res = await fetch("/api/campaigns/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          couponCode: coupon.status === "valid" ? couponInput.trim().toUpperCase() : null,
+          campaign: {
+            title: form.title.trim(),
+            content_types: [...selectedContentTypes],
+            description: form.description.trim(),
+            compensation_type: form.compensationType,
+            compensation_details: form.compensationDetails.trim() || null,
+            creators_needed: Math.max(1, parseInt(form.creatorsNeeded, 10) || 1),
+            deadline: form.deadline,
+            photo_urls: photoUrls,
+            reference_doc_url: referenceDocUrl,
+            reference_doc_name: referenceDocName,
+          },
+        }),
+      });
 
-      const { data: inserted, error: insertError } = await supabase
-        .from("campaigns")
-        .insert({
-          business_id: userId,
-          title: form.title.trim(),
-          content_types: [...selectedContentTypes],
-          description: form.description.trim(),
-          compensation_type: form.compensationType,
-          compensation_details: form.compensationDetails.trim() || null,
-          creators_needed: Math.max(1, parseInt(form.creatorsNeeded, 10) || 1),
-          deadline: form.deadline,
-          photo_urls: photoUrls,
-          reference_doc_url: referenceDocUrl,
-          reference_doc_name: referenceDocName,
-          coupon_code: appliedCode,
-        })
-        .select("id")
-        .single();
-
-      if (insertError || !inserted) {
-        console.error("[campaigns/new] insert error:", insertError?.code, insertError?.message);
-        setError("Something went wrong creating your campaign. Please try again.");
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        console.error("[campaigns/new] publish failed:", res.status);
+        setError(json?.error ?? "Something went wrong creating your campaign. Please try again.");
+        if (res.status === 402) setCoupon({ status: "invalid", message: json?.error ?? "Invalid code" });
         setSaving(false);
         return;
-      }
-
-      if (appliedCode) {
-        await fetch("/api/redeem-coupon", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: appliedCode, campaignId: inserted.id }),
-        });
       }
 
       setPublished(true);
@@ -277,12 +271,14 @@ export function CampaignBuilderForm({ userId }: { userId: string }) {
               Save & exit
             </button>
             <div className="hidden h-4 w-px bg-fg-subtle/20 sm:block" />
-            <a
-              href="mailto:support@scout.app?subject=Campaign%20help"
-              className="hidden text-sm font-semibold text-fg-muted transition hover:text-fg sm:inline"
-            >
-              Need help?
-            </a>
+            {SUPPORT_EMAIL ? (
+              <a
+                href={`mailto:${SUPPORT_EMAIL}?subject=Campaign%20help`}
+                className="hidden text-sm font-semibold text-fg-muted transition hover:text-fg sm:inline"
+              >
+                Need help?
+              </a>
+            ) : null}
           </div>
         </div>
 
@@ -370,10 +366,10 @@ export function CampaignBuilderForm({ userId }: { userId: string }) {
           ) : (
             <div className="flex flex-col items-end gap-1.5">
               <Button variant="secondary" shape="rounded" size="lg" disabled>
-                Complete Payment
+                Publish Campaign -&gt;
               </Button>
               <p className="text-right text-xs text-fg-muted">
-                Apply a 100% coupon to publish now
+                Apply your coupon code above to publish
               </p>
             </div>
           )}

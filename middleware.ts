@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { PRODUCTION_URL } from "@/lib/app-config";
+
 // Signed-in only. Which *role* may use each area is enforced in the layouts (src/lib/session.ts).
 const PROTECTED_ROUTES = [
   "/dashboard",
@@ -14,6 +16,12 @@ const PROTECTED_ROUTES = [
 ];
 
 export async function middleware(request: NextRequest) {
+  // One public address: send production traffic on *.vercel.app to the real domain.
+  if (process.env.VERCEL_ENV === "production" && request.nextUrl.hostname.endsWith(".vercel.app")) {
+    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, PRODUCTION_URL);
+    return NextResponse.redirect(url, 308);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(

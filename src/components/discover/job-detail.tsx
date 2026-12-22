@@ -1,4 +1,7 @@
-﻿import { getCampaignSummaryLine, getCompensationLabel } from "@/lib/jobs";
+﻿import Link from "next/link";
+
+import { publicCampaignPath } from "@/components/public/public-links";
+import { getCampaignSummaryLine, getCompensationLabel } from "@/lib/jobs";
 import { Campaign } from "@/types/jobs";
 
 type JobDetailProps = {
@@ -50,6 +53,9 @@ export function JobDetail({ job, onBack, totalMatches }: JobDetailProps) {
           </h2>
           <p className="mt-1 text-lg font-medium text-fg-muted">{job.title}</p>
           <p className="mt-2 text-base text-fg-muted">{getCampaignSummaryLine(job)}</p>
+          <Link href={publicCampaignPath(job.id)} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-brand-fg hover:underline">
+            Open campaign page and apply →
+          </Link>
         </div>
 
         <div className="rounded-[1.5rem] bg-tile px-5 py-4">

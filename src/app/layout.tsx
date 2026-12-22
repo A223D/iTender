@@ -95,6 +95,8 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
+  // Google Search Console's "HTML tag" check: set GOOGLE_SITE_VERIFICATION to the code it gives.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export default function RootLayout({

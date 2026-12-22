@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { SUPPORT_EMAIL } from "@/lib/app-config";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -243,12 +244,14 @@ export function BusinessOnboardingForm({ userId, email, name, initialProfile }: 
                 Save & exit
               </button>
               <div className="hidden h-4 w-px bg-line sm:block" />
-              <a
-                href="mailto:support@scout.app?subject=Business%20onboarding%20help"
-                className="hidden text-sm font-semibold text-fg-muted transition hover:text-fg sm:inline"
-              >
-                Need help?
-              </a>
+              {SUPPORT_EMAIL ? (
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}?subject=Business%20onboarding%20help`}
+                  className="hidden text-sm font-semibold text-fg-muted transition hover:text-fg sm:inline"
+                >
+                  Need help?
+                </a>
+              ) : null}
             </div>
           </div>
 

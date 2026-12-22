@@ -25,10 +25,7 @@
  *             POST /api/validate-coupon
  *             → 100% discount, active, under usage limit
  *
- *  Step 5  — Business redeems LAUNCH100 for the new campaign
- *             POST /api/redeem-coupon { code, campaignId }
- *             → uses_count incremented via RPC
- *
+ *  (Step 5, publishing with a coupon: tests/unit/lib/coupon-paywall*.test.ts)
  *  (Steps 6-9, application and message emails: tests/unit/lib/grouped-emails-sql.test.ts
  *  and email-notices.test.ts)
  *
@@ -57,12 +54,12 @@ vi.mock("@/lib/delete-user", () => ({
 }));
 
 import { createClient } from "@/utils/supabase/server";
+import { createServiceClient } from "@/utils/supabase/service";
 import { sendWelcomeEmail } from "@/lib/email";
 import { executeUserDeletion } from "@/lib/delete-user";
 import { GET as authCallback } from "@/app/auth/callback/route";
 import { POST as sendWelcome } from "@/app/api/send-welcome/route";
 import { POST as validateCoupon } from "@/app/api/validate-coupon/route";
-import { POST as redeemCoupon } from "@/app/api/redeem-coupon/route";
 import { POST as deleteUser } from "@/app/api/users/delete/route";
 
 // ── Shared test fixtures ─────────────────────────────────────────────────────
@@ -235,11 +232,12 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
 
   // ── Step 4: Coupon validated ───────────────────────────────────────────────
   it("Step 4 — business validates LAUNCH100 and receives a 100% discount", async () => {
-    vi.mocked(createClient).mockReturnValue(
-      buildServerClient(() => qChain({
-        data: { discount: 100, max_uses: 50, uses_count: 3, expires_at: null },
-      })) as ReturnType<typeof createClient>,
-    );
+    const client = buildServerClient(() => qChain({
+      data: { discount: 100, max_uses: 50, uses_count: 3, expires_at: null },
+    }));
+    vi.mocked(createClient).mockReturnValue(client as ReturnType<typeof createClient>);
+    // Coupons are looked up with the service client.
+    vi.mocked(createServiceClient).mockReturnValue(client as unknown as ReturnType<typeof createServiceClient>);
 
     const req = makeRequest("http://localhost/api/validate-coupon", {
       body: { code: COUPON_CODE },
@@ -250,33 +248,6 @@ describe.skipIf(!INTEGRATION)("Business campaign journey: sign-up to campaign to
     expect(res.status).toBe(200);
     expect(body.valid).toBe(true);
     expect(body.discount).toBe(100);
-  });
-
-  // ── Step 5: Coupon redeemed ───────────────────────────────────────────────
-  it("Step 5 — business redeems LAUNCH100 via the increment_coupon_uses RPC", async () => {
-    let capturedRpcName: string | undefined;
-    let capturedRpcArgs: Record<string, string> | undefined;
-
-    const client = buildServerClient(() => qChain({ data: { id: CAMPAIGN_ID } }));
-    (client.rpc as ReturnType<typeof vi.fn>).mockImplementation(
-      (fn: string, args: Record<string, string>) => {
-        capturedRpcName = fn;
-        capturedRpcArgs = args;
-        return Promise.resolve({ data: null, error: null });
-      },
-    );
-    vi.mocked(createClient).mockReturnValue(client as unknown as ReturnType<typeof createClient>);
-
-    const req = makeRequest("http://localhost/api/redeem-coupon", {
-      body: { code: COUPON_CODE, campaignId: CAMPAIGN_ID },
-    });
-    const res = await redeemCoupon(req);
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body.success).toBe(true);
-    expect(capturedRpcName).toBe("increment_coupon_uses");
-    expect(capturedRpcArgs?.p_code).toBe(COUPON_CODE);
   });
 
   // ── Step 10: Campaign closed (simulated client-side update) ───────────────

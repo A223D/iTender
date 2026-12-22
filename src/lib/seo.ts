@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
+import { APP_URL } from "@/lib/app-config";
 
-const configuredSiteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://scout.app";
-
-export const SITE_URL = configuredSiteUrl.startsWith("http")
-  ? configuredSiteUrl
-  : `https://${configuredSiteUrl}`;
+export const SITE_URL = APP_URL;
 export const SITE_NAME = "Scout";
 export const SITE_TITLE = "Scout | Small Business Influencer Marketplace";
 export const SITE_DESCRIPTION =
@@ -102,3 +99,8 @@ export const webApplicationJsonLd = {
   operatingSystem: "Web",
   description: SITE_DESCRIPTION,
 };
+
+/** Serialises structured data for a <script type="application/ld+json">, safe inside HTML. */
+export function jsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/waitlist", "/discover-campaigns"],
+        allow: "/",
         disallow: [
           "/admin",
           "/api",
@@ -22,6 +22,7 @@ export default function robots(): MetadataRoute.Robots {
           "/onboarding",
           "/settings",
           "/signup",
+          "/waitlist",
           "/welcome",
         ],
       },

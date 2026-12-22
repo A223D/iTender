@@ -146,7 +146,7 @@ export function Step3Fields({
             <p className="mt-2 text-sm font-semibold text-fg-muted">
               {coupon.discount === 100
                 ? "100% off - campaign will go live for free"
-                : `${coupon.discount}% off - discount applied at checkout`}
+                : "This code doesn't cover the full price, so it can't publish a campaign yet."}
             </p>
           ) : null}
           {coupon.status === "invalid" ? (

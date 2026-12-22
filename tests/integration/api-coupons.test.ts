@@ -1,20 +1,24 @@
 /**
- * Integration tests for POST /api/validate-coupon and POST /api/redeem-coupon
+ * Integration tests for POST /api/validate-coupon (publishing: tests/unit/lib/coupon-paywall*.test.ts)
  *
  * Both routes require an authenticated user (via Supabase session) and
  * interact with the `coupons` and `campaigns` tables.
  *
  * Skipped unless ALLOW_INTEGRATION_TESTS=true.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { mockClient, qChain, makeRequest } from "./helpers/mock-builders";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/utils/supabase/server", () => ({ createClient: vi.fn() }));
+// Coupons are read with the service client; the tests hand both the same mock.
+vi.mock("@/utils/supabase/service", async () => {
+  const server = await import("@/utils/supabase/server");
+  return { createServiceClient: vi.fn(() => (server.createClient as unknown as () => unknown)()) };
+});
 
 import { createClient } from "@/utils/supabase/server";
 import { POST as validateCoupon } from "@/app/api/validate-coupon/route";
-import { POST as redeemCoupon } from "@/app/api/redeem-coupon/route";
 
 const mockedCreateClient = vi.mocked(createClient);
 
@@ -142,110 +146,6 @@ describe.skipIf(!INTEGRATION)("Integration: coupon routes", () => {
       const res = await validateCoupon(req);
       const body = await res.json();
       expect(body.valid).toBe(true);
-    });
-  });
-
-  // ── redeem-coupon ──────────────────────────────────────────────────────────
-  describe("POST /api/redeem-coupon", () => {
-    beforeEach(() => vi.clearAllMocks());
-
-    it("returns 401 when no session exists", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({ user: null }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "LAUNCH100", campaignId: "camp-1" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(401);
-    });
-
-    it("returns 400 when code is missing", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({ user: AUTH_USER }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { campaignId: "camp-1" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(400);
-    });
-
-    it("returns 400 when campaignId is missing", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({ user: AUTH_USER }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "LAUNCH100" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(400);
-    });
-
-    it("returns 404 when the campaign does not belong to the authenticated user", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({
-          user: AUTH_USER,
-          fromFn: () => qChain({ data: null, error: { message: "not found" } }),
-        }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "LAUNCH100", campaignId: "camp-999" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(404);
-    });
-
-    it("returns 500 when the RPC to increment uses fails", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({
-          user: AUTH_USER,
-          fromFn: () => qChain({ data: { id: "camp-1" } }),
-          rpcError: { message: "rpc error" },
-        }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "LAUNCH100", campaignId: "camp-1" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(500);
-    });
-
-    it("returns 200 success on a valid redemption", async () => {
-      mockedCreateClient.mockReturnValue(
-        mockClient({
-          user: AUTH_USER,
-          fromFn: () => qChain({ data: { id: "camp-1" } }),
-        }) as ReturnType<typeof mockClient>,
-      );
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "LAUNCH100", campaignId: "camp-1" },
-      });
-      const res = await redeemCoupon(req);
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(body.success).toBe(true);
-    });
-
-    it("calls increment_coupon_uses RPC with the normalised uppercase code", async () => {
-      let capturedRpcArgs: unknown;
-      const client = mockClient({
-        user: AUTH_USER,
-        fromFn: () => qChain({ data: { id: "camp-1" } }),
-      });
-      (client.rpc as ReturnType<typeof vi.fn>).mockImplementation(
-        (_fn: string, args: unknown) => {
-          capturedRpcArgs = args;
-          return Promise.resolve({ data: null, error: null });
-        },
-      );
-      mockedCreateClient.mockReturnValue(client as ReturnType<typeof mockClient>);
-
-      const req = makeRequest("http://localhost/api/redeem-coupon", {
-        body: { code: "launch100", campaignId: "camp-1" },
-      });
-      await redeemCoupon(req);
-      expect((capturedRpcArgs as { p_code: string }).p_code).toBe("LAUNCH100");
     });
   });
 });
