@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import type { CampaignDetail, InterestedCreator } from "@/app/campaigns/[id]/page";
+import type { CampaignDetail, InterestedCreator } from "@/app/(business)/campaigns/[id]/page";
 import { createClient } from "@/utils/supabase/client";
 import { CONTENT_TYPES, COMPENSATION_TYPES, COMP_LABELS, DOC_MIME_TYPES } from "@/lib/campaign-constants";
 import { addDays, daysLeft } from "@/lib/dates";

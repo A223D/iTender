@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { BusinessArea } from "@/components/layout/business-area";
 import { NO_INDEX_METADATA } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -10,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
-  return <BusinessArea>{children}</BusinessArea>;
+  return children;
 }

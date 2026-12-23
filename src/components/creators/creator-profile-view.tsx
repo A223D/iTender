@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import type { CreatorProfile } from "@/app/creators/[id]/page";
+import type { CreatorProfile } from "@/app/(business)/creators/[id]/page";
 import { Badge } from "@/components/ui/badge";
 import { formatFollowers } from "@/lib/formatters";
 

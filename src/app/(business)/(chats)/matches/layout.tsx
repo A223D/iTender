@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { BusinessArea } from "@/components/layout/business-area";
 import { MatchesPanelShell } from "@/components/matches/matches-panel-shell";
 import type { MatchGroup, MatchItem } from "@/components/matches/matches-list";
 import { type RawMatchRow, extractProfilePhoto } from "@/types/models";
@@ -94,10 +93,10 @@ export default async function MatchesLayout({ children }: { children: React.Reac
   });
 
   return (
-    <BusinessArea>
+    <>
       <MatchesPanelShell groups={groups} userId={user.id}>
         {children}
       </MatchesPanelShell>
-    </BusinessArea>
+    </>
   );
 }

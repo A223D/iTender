@@ -62,6 +62,8 @@ const AUD: Record<Audience, { label: string; headline: string; sub: string }> = 
   },
 };
 
+const other = (a: Audience): Audience => (a === "creator" ? "business" : "creator");
+
 // ── Audience switch (pure CSS thumb, no layout measuring) ────────────────────
 
 function AudienceSwitch({ value, onChange }: { value: Audience; onChange: (a: Audience) => void }) {
@@ -127,23 +129,14 @@ function Hero({ aud, setAud, onGetStarted }: { aud: Audience; setAud: (a: Audien
           </p>
           <p className="mb-8 max-w-[440px] text-[clamp(15px,1.4vw,20px)] leading-relaxed text-fg-muted">{a.sub}</p>
 
-          <div className="mb-4 flex flex-wrap gap-3">
-            {(["creator", "business"] as Audience[]).map((k) => (
-              <Button
-                key={k}
-                size="lg"
-                variant={aud === k ? "brand" : "outline"}
-                aria-pressed={aud === k}
-                onClick={() => setAud(k)}
-              >
-                {AUDIENCE_ICON[k]} I&apos;m a {AUD[k].label}
-              </Button>
-            ))}
+          <div className="flex flex-wrap gap-3">
+            <Button size="lg" className="px-8 shadow-pop" onClick={() => onGetStarted(aud)}>
+              Log in / Sign up
+            </Button>
+            <Button size="lg" variant="outline" onClick={() => setAud(other(aud))}>
+              {AUDIENCE_ICON[other(aud)]} Switch to {AUD[other(aud)].label.toLowerCase()} mode
+            </Button>
           </div>
-
-          <Button size="lg" className="px-8 shadow-pop" onClick={() => onGetStarted(aud)}>
-            Join Scout
-          </Button>
         </div>
       </Container>
     </section>

@@ -176,7 +176,7 @@ export function AppShell({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors active:bg-tile",
                   active ? "bg-tile text-fg" : "text-fg-muted hover:bg-tile/60 hover:text-fg",
                 )}
               >
@@ -215,7 +215,7 @@ export function AppShell({
                     href={tab.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors",
+                      "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors active:bg-tile",
                       active ? "text-fg" : "text-fg-subtle",
                     )}
                   >

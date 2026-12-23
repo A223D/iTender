@@ -81,6 +81,8 @@ Located in [src/app/api/](src/app/api/):
 - `webhooks/supabase/new-match` — DB webhook on `matches` INSERT; emails the creator at once
 - `cron/email-notices` — called every 5 minutes by a Supabase job; sends the grouped message and application emails
 
+Sign-in code emails are sent by Supabase Auth; their templates are in [supabase/templates/](supabase/templates/) (pasted into the Supabase dashboard). `/llms.txt` summarises Scout for AI tools.
+
 Email sending uses Resend; templates live in [src/lib/email.ts](src/lib/email.ts). `RESEND_FROM_EMAIL` must be on a domain verified in Resend: a `resend.dev` sender only delivers to the Resend account owner. Refused emails throw (webhook and cron routes return 500).
 
 **Never email per chat message or per application.** `due_message_emails()` and `due_application_emails()` ([migration](supabase/migrations/20261221140000_grouped_emails.sql)) decide what is due: one email per chat after 15 unread minutes, silent until the chat is opened; one email of new applicants per business, at most daily. [src/lib/email-notices.ts](src/lib/email-notices.ts) sends them and records them in `email_notices`. The SQL is tested on in-memory Postgres (`tests/unit/lib/grouped-emails-sql.test.ts`). `match_reads.last_read_at` must stay the server time of the newest message seen, written only while the chat is visible.
@@ -107,6 +109,8 @@ Shared primitives live in [src/components/ui/](src/components/ui/): `Button`/`bu
 
 For mobile performance: no `backdrop-blur`/`backdrop-filter`, `blur-*`, blend modes, `dark:` variants, canvas/WebGL effects, or hex/rgba literals in components. `npm test` enforces these rules and WCAG AA contrast (`tests/unit/theme/`).
 
-Responsive layout: both roles share one frame, `AppShell` in [src/components/layout/app-shell.tsx](src/components/layout/app-shell.tsx) (desktop sidebar, phone tab bar, `PageHeader`, sign-out). Business sections get it through [business-area.tsx](src/components/layout/business-area.tsx) in their layouts, creators through `src/app/creator/layout.tsx`; pages render only their content. Change navigation there, never per role.
+Responsive layout: both roles share one frame, `AppShell` in [src/components/layout/app-shell.tsx](src/components/layout/app-shell.tsx) (desktop sidebar, phone tab bar, `PageHeader`, sign-out). Business sections live in the `src/app/(business)/` route group, whose one layout renders [business-area.tsx](src/components/layout/business-area.tsx) (Chats sits in a further `(chats)` group so its skeleton can show while the chat list loads); creators get it through `src/app/creator/layout.tsx`. Pages render only their content.
+
+**Every signed-in page needs a `loading.tsx`** built from [src/components/ui/skeleton.tsx](src/components/ui/skeleton.tsx): Next.js prefetches it, so a tap shows the skeleton at once instead of freezing while the server loads data. Keep data loading out of layouts where possible, since a layout's data must arrive before its skeleton can show. Change navigation there, never per role.
 
 Vercel Analytics is mounted in the root layout via [src/components/analytics.tsx](src/components/analytics.tsx), which masks ids and drops query strings ([src/lib/analytics.ts](src/lib/analytics.ts)).
